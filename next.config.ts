@@ -5,12 +5,12 @@ initOpenNextCloudflareForDev();
 
 const CSP_HEADER = [
   "default-src 'self'",
-  "img-src 'self' https://media.sweeppick.com https://m.media-amazon.com https://images-na.ssl-images-amazon.com https://i.ytimg.com data: blob:",
+  "img-src 'self' https://media.sweeppick.com https://m.media-amazon.com https://images-na.ssl-images-amazon.com https://i.ytimg.com https://www.googletagmanager.com https://www.google-analytics.com data: blob:",
   "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com https://www.googletagmanager.com",
   "frame-src https://www.youtube-nocookie.com https://www.youtube.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
-  "connect-src 'self' https://cloudflareinsights.com https://www.google-analytics.com https://region1.google-analytics.com",
+  "connect-src 'self' https://cloudflareinsights.com https://www.google-analytics.com https://region1.google-analytics.com https://www.googletagmanager.com",
   "object-src 'none'",
   "base-uri 'self'",
   "frame-ancestors 'none'",

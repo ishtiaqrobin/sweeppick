@@ -1,0 +1,46 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "sweeppick",
+	"main": "./custom-worker.ts",
+	"compatibility_date": "2026-12-01",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"assets": {
+		"directory": ".open-next/assets",
+		"binding": "ASSETS"
+	},
+	"vars": {
+		"NEXT_PUBLIC_SITE_URL": "https://sweeppick.com",
+		"NEXT_PUBLIC_MEDIA_URL": "https://media.sweeppick.com",
+		"CREATORS_API_ENABLED": "false",
+		"NEXT_INC_CACHE_R2_PREFIX": "incremental-cache-v1"
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "sweeppick-db",
+			"database_id": "0827d498-b6c4-4a9c-92cc-ce33bb29ccee",
+			"migrations_dir": "migrations"
+		}
+	],
+	"r2_buckets": [
+		{
+			"binding": "MEDIA_BUCKET",
+			"bucket_name": "sweeppick-media"
+		},
+		{
+			"binding": "NEXT_INC_CACHE_R2_BUCKET",
+			"bucket_name": "sweeppick-isr-cache"
+		}
+	],
+	"triggers": {
+		"crons": [
+			"*/15 * * * *",
+			"0 3 * * *"
+		]
+	},
+	"observability": {
+		"enabled": true
+	}
+}

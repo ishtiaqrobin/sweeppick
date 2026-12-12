@@ -1,0 +1,251 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * SweepPick theme — owner's theme.css tokens (Anthropic-inspired palette):
+ * slate #141413, ivory #f0eee6 / #faf9f5, clay #d97757 / #c6613f,
+ * oat #e3dacc, manilla #f5e3c7, cloud #b0aea5 / #87867f, stone #cccbc8.
+ * Fonts are Newsreader (serif) + Inter (sans) via next/font; Anthropic
+ * Serif/Sans are proprietary and are NOT used.
+ */
+:root {
+  --background: #faf9f5;
+  --foreground: #141413;
+  --card: #f0eee6;
+  --card-foreground: #141413;
+  --popover: #faf9f5;
+  --popover-foreground: #141413;
+  --primary: #c6613f;
+  --primary-hover: #b35434;
+  --primary-foreground: #faf9f5;
+  --secondary: #e3dacc;
+  --secondary-foreground: #3d3d3a;
+  --muted: #f0eee6;
+  --muted-foreground: #6b6a63;
+  --accent: #f5e3c7;
+  --accent-foreground: #3d3d3a;
+  --destructive: #b91c1c;
+  --destructive-foreground: #faf9f5;
+  --border: #e0ddd0;
+  --input: #cccbc8;
+  --ring: #d97757;
+  --cta-amazon: #c6613f;
+  --cta-amazon-hover: #b35434;
+  --cta-amazon-foreground: #faf9f5;
+  --pros-bg: #e6efe2;
+  --pros-fg: #2f6b2f;
+  --cons-bg: #f7e3da;
+  --cons-fg: #9a3d22;
+  --radius: 0.75rem;
+}
+
+.dark {
+  --background: #141413;
+  --foreground: #f0eee6;
+  --card: #1f1f1d;
+  --card-foreground: #f0eee6;
+  --popover: #1f1f1d;
+  --popover-foreground: #f0eee6;
+  --primary: #d97757;
+  --primary-hover: #e08a6d;
+  --primary-foreground: #141413;
+  --secondary: #2b2b28;
+  --secondary-foreground: #f0eee6;
+  --muted: #232320;
+  --muted-foreground: #b0aea5;
+  --accent: #3d3226;
+  --accent-foreground: #f5e3c7;
+  --destructive: #ef4444;
+  --destructive-foreground: #141413;
+  --border: #333330;
+  --input: #45443f;
+  --ring: #d97757;
+  --cta-amazon: #d97757;
+  --cta-amazon-hover: #e08a6d;
+  --cta-amazon-foreground: #141413;
+  --pros-bg: rgba(74, 140, 74, 0.18);
+  --pros-fg: #9fd09f;
+  --cons-bg: rgba(217, 119, 87, 0.18);
+  --cons-fg: #eda88f;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-cta-amazon: var(--cta-amazon);
+  --color-cta-amazon-hover: var(--cta-amazon-hover);
+  --color-cta-amazon-foreground: var(--cta-amazon-foreground);
+  --font-serif: var(--font-newsreader), Georgia, Cambria, "Times New Roman", serif;
+  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: 16px;
+  --radius-3xl: 24px;
+  --color-slate-dark: #141413;
+  --color-slate-medium: #3d3d3a;
+  --color-ivory-medium: #f0eee6;
+  --color-ivory-light: #faf9f5;
+  --color-cloud-medium: #b0aea5;
+  --color-cloud-dark: #87867f;
+  --color-stone: #cccbc8;
+  --color-oat-warm: #e3dacc;
+  --color-manilla: #f5e3c7;
+  --color-clay: #d97757;
+  --color-clay-deep: #c6613f;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-serif);
+  }
+}
+
+/* Editorial & Dark-Mode Safe Article Components (.abw-*) */
+.abw-content {
+  font-size: 1.0625rem;
+  line-height: 1.75;
+}
+
+@media (min-width: 768px) {
+  .abw-content {
+    font-size: 1.125rem;
+  }
+}
+
+.abw-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 1.75rem 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.abw-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.abw-table th {
+  background: var(--secondary);
+  color: var(--foreground);
+  font-weight: 600;
+  text-align: left;
+  padding: 0.875rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.abw-table td {
+  padding: 0.875rem 1rem;
+  border-bottom: 1px solid var(--border);
+  color: var(--foreground);
+  vertical-align: middle;
+}
+
+.abw-table tr:last-child td {
+  border-bottom: none;
+}
+
+.abw-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 46px;
+  padding: 0.625rem 1.375rem;
+  border-radius: var(--radius-md);
+  background-color: var(--cta-amazon);
+  color: var(--cta-amazon-foreground) !important;
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-decoration: none !important;
+  transition: background-color 150ms ease, transform 120ms ease;
+}
+
+.abw-cta-btn:hover {
+  background-color: var(--cta-amazon-hover);
+}
+
+.abw-verdict-box {
+  margin: 1.75rem 0;
+  padding: 1.25rem 1.5rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+  background-color: var(--card);
+  color: var(--card-foreground);
+}
+
+.abw-pros-cons {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+
+@media (min-width: 640px) {
+  .abw-pros-cons {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.abw-pros-card {
+  padding: 1.125rem;
+  border-radius: var(--radius-md);
+  background-color: var(--pros-bg);
+  color: var(--foreground);
+}
+
+.abw-cons-card {
+  padding: 1.125rem;
+  border-radius: var(--radius-md);
+  background-color: var(--cons-bg);
+  color: var(--foreground);
+}
+
+.abw-product-card {
+  margin: 2rem 0;
+  padding: 1.5rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background-color: var(--card);
+  color: var(--card-foreground);
+}

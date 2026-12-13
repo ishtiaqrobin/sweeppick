@@ -131,9 +131,19 @@ export function LinkInsertDialog({
           </div>
           <div className="max-h-64 space-y-1 overflow-y-auto">
             {loading && (
-              <div className="space-y-2 py-1" aria-label="Searching posts">
+              <div className="space-y-1 py-1" aria-label="Searching posts">
                 {Array.from({ length: 3 }).map((_, i) => (
-                  <Skeleton key={i} className="h-12 w-full" />
+                  <div
+                    key={i}
+                    className="flex w-full items-start gap-2 rounded-lg border border-border px-3 py-2"
+                    aria-hidden="true"
+                  >
+                    <Skeleton className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span className="min-w-0 flex-1">
+                      <Skeleton className={`h-5 ${i % 2 ? "w-3/5" : "w-4/5"}`} />
+                      <Skeleton className="h-4 w-2/5" />
+                    </span>
+                  </div>
                 ))}
               </div>
             )}
@@ -277,7 +287,16 @@ export function ImageInsertDialog({
           {loading ? (
             <div className="grid grid-cols-3 gap-2" aria-label="Loading media library">
               {Array.from({ length: 6 }).map((_, i) => (
-                <Skeleton key={i} className="aspect-[4/3] w-full" />
+                <div
+                  key={i}
+                  className="overflow-hidden rounded-lg border border-border"
+                  aria-hidden="true"
+                >
+                  <Skeleton className="aspect-[4/3] w-full rounded-none" />
+                  <div className="px-1.5 py-1">
+                    <Skeleton className="h-4 w-3/4" />
+                  </div>
+                </div>
               ))}
             </div>
           ) : items.length === 0 ? (

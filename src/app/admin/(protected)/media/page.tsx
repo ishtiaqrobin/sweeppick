@@ -223,11 +223,18 @@ export default function AdminMediaLibraryPage() {
       {loading ? (
         <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4" aria-label="Loading media">
           {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="space-y-2">
-              <Skeleton className="aspect-video w-full" />
-              <Skeleton className="h-4 w-3/4" />
-              <Skeleton className="h-8 w-full" />
-            </div>
+            <Card key={i} className="overflow-hidden" aria-hidden="true">
+              <Skeleton className="aspect-video w-full rounded-none" />
+              <CardContent className="space-y-2 p-3">
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-4 w-12" />
+                <Skeleton className="h-8 w-full" />
+                <div className="flex items-center justify-between">
+                  <Skeleton className="h-4 w-16" />
+                  <Skeleton className="h-4 w-4" />
+                </div>
+              </CardContent>
+            </Card>
           ))}
         </div>
       ) : filtered.length === 0 ? (

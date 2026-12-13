@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useConfirmDialog } from "@/components/admin/confirm-dialog";
 import type { NotFoundRow } from "@/lib/admin-insights";
 
@@ -190,6 +191,49 @@ export function NotFoundList({
         )}
       </CardContent>
       {confirmDialog}
+    </Card>
+  );
+}
+
+/**
+ * Suspense fallback while the server reads the 404 log: real card shell,
+ * title (count 0) and description; skeleton rows shaped like the real rows
+ * (path + hit badge/meta left, target input + buttons right).
+ */
+export function NotFoundListFallback() {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="font-serif text-xl">Recent 404s (0)</CardTitle>
+        <CardDescription>
+          Paths visitors or crawlers requested that returned 404, most-hit first. Turn one into a
+          301 redirect or dismiss it.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="divide-y divide-border" aria-label="Loading recent 404s">
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="grid items-center gap-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto]"
+              aria-hidden="true"
+            >
+              <div className="min-w-0">
+                <Skeleton className={`h-4 ${i % 2 ? "w-44" : "w-60"} max-w-full`} />
+                <div className="mt-1 flex items-center gap-2">
+                  <Skeleton className="h-[22px] w-16 rounded-md" />
+                  <Skeleton className="h-4 w-32" />
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Skeleton className="h-10 w-52" />
+                <Skeleton className="h-8 w-[132px]" />
+                <Skeleton className="h-8 w-[92px]" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </CardContent>
     </Card>
   );
 }

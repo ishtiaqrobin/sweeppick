@@ -385,8 +385,12 @@ export default function AdminManualProductsPage() {
           <div className="divide-y divide-border text-sm">
             {loading &&
               Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="py-3">
-                  <Skeleton className="h-5 w-2/3" />
+                <div key={i} className="flex items-center justify-between py-3" aria-hidden="true">
+                  <div className="flex min-w-0 items-center">
+                    <Skeleton className="mr-2.5 h-[22px] w-[76px] shrink-0 rounded" />
+                    <Skeleton className={`h-5 ${i % 2 ? "w-56" : "w-72"} max-w-full`} />
+                  </div>
+                  <Skeleton className="h-4 w-4 shrink-0" />
                 </div>
               ))}
             {!loading && items.length === 0 && (

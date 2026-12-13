@@ -144,8 +144,9 @@ export function RedirectsManager() {
           <div className="divide-y divide-border font-mono text-xs">
             {loading &&
               Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="py-2.5">
-                  <Skeleton className="h-4 w-1/2" />
+                <div key={i} className="flex items-center justify-between py-2.5" aria-hidden="true">
+                  <Skeleton className={`h-4 ${i % 2 ? "w-2/5" : "w-1/2"}`} />
+                  <Skeleton className="h-4 w-4 shrink-0" />
                 </div>
               ))}
             {!loading && rows.length === 0 && (

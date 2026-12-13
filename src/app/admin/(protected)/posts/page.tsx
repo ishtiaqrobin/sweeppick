@@ -72,6 +72,78 @@ async function readError(res: Response, fallback: string): Promise<string> {
   }
 }
 
+/** Real table head — static, never skeletonized. */
+function PostsTableHead({
+  checked,
+  onToggleAll,
+  disabled = false,
+}: {
+  checked: boolean;
+  onToggleAll?: (checked: boolean) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <thead className="border-b border-border bg-secondary/50 text-xs uppercase text-muted-foreground">
+      <tr>
+        <th className="w-10 px-4 py-3">
+          <input
+            type="checkbox"
+            checked={checked}
+            disabled={disabled}
+            onChange={(e) => onToggleAll?.(e.target.checked)}
+            aria-label="Select all filtered posts"
+            className="h-4 w-4 accent-primary"
+          />
+        </th>
+        <th className="px-4 py-3">Title & Route</th>
+        <th className="px-4 py-3">Type</th>
+        <th className="px-4 py-3">Status</th>
+        <th className="px-4 py-3">Words</th>
+        <th className="px-4 py-3">Source</th>
+        <th className="px-4 py-3 text-right">Actions</th>
+      </tr>
+    </thead>
+  );
+}
+
+/** Skeleton table-body rows mirroring the real cells (checkbox, title+route,
+ * type, status badge, words, source, actions) at the real row padding. */
+function PostsSkeletonRows() {
+  return (
+    <>
+      {Array.from({ length: 6 }).map((_, i) => (
+        <tr key={`skeleton-${i}`} aria-hidden="true">
+          <td className="px-4 py-3">
+            <Skeleton className="h-4 w-4 rounded-sm" />
+          </td>
+          <td className="px-4 py-3">
+            <Skeleton className={`h-5 ${i % 2 ? "w-48" : "w-64"} max-w-full`} />
+            <Skeleton className="h-4 w-36 max-w-full" />
+          </td>
+          <td className="px-4 py-3">
+            <Skeleton className="h-4 w-16" />
+          </td>
+          <td className="px-4 py-3">
+            <Skeleton className="h-[22px] w-[72px] rounded-md" />
+          </td>
+          <td className="px-4 py-3">
+            <Skeleton className="h-4 w-10" />
+          </td>
+          <td className="px-4 py-3">
+            <Skeleton className="h-4 w-14" />
+          </td>
+          <td className="px-4 py-3">
+            <div className="flex items-center justify-end gap-3">
+              <Skeleton className="h-4 w-8" />
+              <Skeleton className="h-4 w-16" />
+            </div>
+          </td>
+        </tr>
+      ))}
+    </>
+  );
+}
+
 function AdminPostsList() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -433,25 +505,7 @@ function AdminPostsList() {
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-border bg-secondary/50 text-xs uppercase text-muted-foreground">
-                <tr>
-                  <th className="w-10 px-4 py-3">
-                    <input
-                      type="checkbox"
-                      checked={allFilteredSelected}
-                      onChange={(e) => toggleSelectAll(e.target.checked)}
-                      aria-label="Select all filtered posts"
-                      className="h-4 w-4 accent-primary"
-                    />
-                  </th>
-                  <th className="px-4 py-3">Title & Route</th>
-                  <th className="px-4 py-3">Type</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Words</th>
-                  <th className="px-4 py-3">Source</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
+              <PostsTableHead checked={allFilteredSelected} onToggleAll={toggleSelectAll} />
               <tbody className="divide-y divide-border">
                 {paged.map((p) => {
                   const publicPath = buildPostPath({
@@ -543,14 +597,7 @@ function AdminPostsList() {
                     </td>
                   </tr>
                 )}
-                {loading &&
-                  Array.from({ length: 6 }).map((_, i) => (
-                    <tr key={`skeleton-${i}`}>
-                      <td colSpan={7} className="px-4 py-3">
-                        <Skeleton className="h-5 w-full" />
-                      </td>
-                    </tr>
-                  ))}
+                {loading && <PostsSkeletonRows />}
               </tbody>
             </table>
           </div>
@@ -574,18 +621,84 @@ export default function AdminPostsListPage() {
     <React.Suspense
       fallback={
         <div className="space-y-6" aria-label="Loading posts">
-          <div>
-            <h1 className="font-serif text-3xl font-bold text-foreground">Posts</h1>
-            <p className="text-sm text-muted-foreground">
-              Review drafts from sweeppick-writer, schedule publications, and manage live guides.
-            </p>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h1 className="font-serif text-3xl font-bold text-foreground">Posts</h1>
+              <p className="text-sm text-muted-foreground">
+                Review drafts from sweeppick-writer, schedule publications, and manage live guides.
+              </p>
+            </div>
+            <Link
+              href="/admin/posts/new"
+              className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+            >
+              <Plus className="h-4 w-4" />
+              <span>New Post</span>
+            </Link>
           </div>
-          <Skeleton className="h-10 w-full max-w-md" />
-          <div className="space-y-3 rounded-xl border border-border bg-card p-4">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <Skeleton key={i} className="h-6 w-full" />
+
+          <div className="flex flex-wrap gap-2">
+            {STATUS_TABS.map((tab, i) => (
+              <button
+                key={tab.label}
+                type="button"
+                disabled
+                className={`rounded-md border px-3.5 py-1.5 text-xs font-semibold ${
+                  i === 0
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-card text-muted-foreground"
+                }`}
+              >
+                {tab.label}
+              </button>
             ))}
           </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative min-w-56 flex-1 sm:max-w-xs">
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                disabled
+                placeholder="Search title or slug…"
+                className="pl-9"
+                aria-label="Search posts by title or slug"
+              />
+            </div>
+            <div className="w-48">
+              <Select value="all" disabled>
+                <SelectTrigger aria-label="Filter by post type">
+                  <SelectValue placeholder="All types" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All types</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="w-52">
+              <Select value="all" disabled>
+                <SelectTrigger aria-label="Filter by category">
+                  <SelectValue placeholder="All categories" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All categories</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <p className="text-xs text-muted-foreground">Showing 0 of 0</p>
+          </div>
+
+          <Card>
+            <CardContent className="p-0">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <PostsTableHead checked={false} disabled />
+                  <tbody className="divide-y divide-border">
+                    <PostsSkeletonRows />
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
         </div>
       }
     >

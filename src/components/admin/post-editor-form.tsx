@@ -1240,9 +1240,19 @@ function CatalogPickerDialog({
         />
         <div className="mt-3 max-h-80 space-y-1 overflow-y-auto">
           {loading && (
-            <div className="space-y-2 py-1" aria-label="Loading catalog">
+            <div className="space-y-1 py-1" aria-label="Loading catalog">
               {Array.from({ length: 4 }).map((_, i) => (
-                <Skeleton key={i} className="h-12 w-full" />
+                <div
+                  key={i}
+                  className="flex w-full items-center justify-between gap-2 rounded-lg border border-border px-3 py-2"
+                  aria-hidden="true"
+                >
+                  <span className="min-w-0 flex-1">
+                    <Skeleton className={`h-5 ${i % 2 ? "w-3/5" : "w-4/5"}`} />
+                    <Skeleton className="h-4 w-2/5" />
+                  </span>
+                  <Skeleton className="h-4 w-8 shrink-0" />
+                </div>
               ))}
             </div>
           )}

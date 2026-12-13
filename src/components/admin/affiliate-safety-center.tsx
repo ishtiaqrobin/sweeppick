@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { AffiliateMode } from "@/lib/constants";
 
 interface TagLogRow {
@@ -43,31 +44,36 @@ export function AffiliateSafetyCenter({
     sample: string[];
   } | null>(null);
   const [busy, setBusy] = React.useState(false);
+  const [loading, setLoading] = React.useState(true);
 
   const loadAll = React.useCallback(async () => {
-    const [statusRes, healthRes] = await Promise.all([
-      fetch("/api/admin/affiliate/status"),
-      fetch("/api/admin/affiliate/health"),
-    ]);
-    if (statusRes.ok) {
-      const s = (await statusRes.json()) as {
-        mode: AffiliateMode;
-        tags: { us: string; uk: string; ca: string };
-        history?: TagLogRow[];
-      };
-      setMode(s.mode);
-      setTags(s.tags);
-      setHistory(s.history || []);
-      setOldTag((prev) => prev || s.tags?.us || "");
-    }
-    if (healthRes.ok) {
-      const h = (await healthRes.json()) as {
-        total: number;
-        withTag: number;
-        withoutTag: number;
-        brokenAsins: string[];
-      };
-      setHealth(h);
+    try {
+      const [statusRes, healthRes] = await Promise.all([
+        fetch("/api/admin/affiliate/status"),
+        fetch("/api/admin/affiliate/health"),
+      ]);
+      if (statusRes.ok) {
+        const s = (await statusRes.json()) as {
+          mode: AffiliateMode;
+          tags: { us: string; uk: string; ca: string };
+          history?: TagLogRow[];
+        };
+        setMode(s.mode);
+        setTags(s.tags);
+        setHistory(s.history || []);
+        setOldTag((prev) => prev || s.tags?.us || "");
+      }
+      if (healthRes.ok) {
+        const h = (await healthRes.json()) as {
+          total: number;
+          withTag: number;
+          withoutTag: number;
+          brokenAsins: string[];
+        };
+        setHealth(h);
+      }
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -251,7 +257,7 @@ export function AffiliateSafetyCenter({
             <Button
               type="button"
               variant={isActive ? "destructive" : "default"}
-              disabled={busy || confirmText.trim().toUpperCase() !== requiredWord}
+              disabled={busy || loading || confirmText.trim().toUpperCase() !== requiredWord}
               onClick={handleEmergencyToggle}
             >
               {isActive ? "Emergency Disable All Affiliate Tags" : "Re-Enable Affiliate Tags"}
@@ -344,7 +350,22 @@ export function AffiliateSafetyCenter({
           <CardTitle className="font-serif text-xl">Tag Change Audit Log</CardTitle>
         </CardHeader>
         <CardContent>
-          {history.length > 0 ? (
+          {loading ? (
+            <div className="divide-y divide-border text-xs" aria-label="Loading tag change audit log">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="flex items-center justify-between py-3" aria-hidden="true">
+                  <div className="flex items-center">
+                    <Skeleton className="mr-2 h-[22px] w-24 rounded-md" />
+                    <Skeleton className={`h-4 ${i % 2 ? "w-36" : "w-48"}`} />
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <Skeleton className="h-4 w-36" />
+                    <Skeleton className="h-4 w-12" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : history.length > 0 ? (
             <div className="divide-y divide-border text-xs">
               {history.map((item) => (
                 <div key={item.id} className="flex items-center justify-between py-3">

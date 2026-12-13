@@ -350,9 +350,21 @@ export default function AdminCategoriesPage() {
             ))}
             {loading &&
               Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="py-3">
-                  <Skeleton className="h-5 w-1/2" />
-                  <Skeleton className="mt-2 h-4 w-1/3" />
+                <div key={i} className="py-3" aria-hidden="true">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Skeleton className={`h-5 ${i % 2 ? "w-32" : "w-44"}`} />
+                        <Skeleton className="h-[22px] w-[64px] rounded-md" />
+                      </div>
+                      <Skeleton className="h-4 w-36 max-w-full" />
+                      <Skeleton className="mt-1 h-4 w-80 max-w-full" />
+                    </div>
+                    <div className="flex shrink-0 items-center gap-3">
+                      <Skeleton className="h-4 w-10" />
+                      <Skeleton className="h-4 w-4" />
+                    </div>
+                  </div>
                 </div>
               ))}
             {!loading && categories.length === 0 && (

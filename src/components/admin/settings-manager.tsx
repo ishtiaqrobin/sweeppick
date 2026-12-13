@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label, Textarea } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useConfirmDialog } from "@/components/admin/confirm-dialog";
 
 interface ApiKeyItem {
@@ -36,30 +37,35 @@ export function SettingsManager({
   const [newKeyName, setNewKeyName] = React.useState("sweeppick-writer");
   const [createdRawKey, setCreatedRawKey] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
+  const [loading, setLoading] = React.useState(true);
   const [confirm, confirmDialog] = useConfirmDialog();
 
   const loadData = React.useCallback(async () => {
-    const [sRes, kRes] = await Promise.all([
-      fetch("/api/admin/settings"),
-      fetch("/api/admin/api-keys"),
-    ]);
-    if (sRes.ok) {
-      const { settings } = (await sRes.json()) as {
-        settings: Record<string, string | null | undefined>;
-      };
-      setSiteName(settings.siteName || "SweepPick");
-      setTagline(settings.tagline || "");
-      setAmazonTagUs(settings.amazonTagUs || "");
-      setAmazonTagUk(settings.amazonTagUk || "");
-      setAmazonTagCa(settings.amazonTagCa || "");
-      setYoutubeChannelUrl(settings.youtubeChannelUrl || "");
-      setAuthorName(settings.authorName || "");
-      setAuthorBio(settings.authorBio || "");
-      setDisclosureText(settings.disclosureText || "");
-    }
-    if (kRes.ok) {
-      const data = (await kRes.json()) as { apiKeys?: ApiKeyItem[] };
-      setApiKeys(data.apiKeys || []);
+    try {
+      const [sRes, kRes] = await Promise.all([
+        fetch("/api/admin/settings"),
+        fetch("/api/admin/api-keys"),
+      ]);
+      if (sRes.ok) {
+        const { settings } = (await sRes.json()) as {
+          settings: Record<string, string | null | undefined>;
+        };
+        setSiteName(settings.siteName || "SweepPick");
+        setTagline(settings.tagline || "");
+        setAmazonTagUs(settings.amazonTagUs || "");
+        setAmazonTagUk(settings.amazonTagUk || "");
+        setAmazonTagCa(settings.amazonTagCa || "");
+        setYoutubeChannelUrl(settings.youtubeChannelUrl || "");
+        setAuthorName(settings.authorName || "");
+        setAuthorBio(settings.authorBio || "");
+        setDisclosureText(settings.disclosureText || "");
+      }
+      if (kRes.ok) {
+        const data = (await kRes.json()) as { apiKeys?: ApiKeyItem[] };
+        setApiKeys(data.apiKeys || []);
+      }
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -250,7 +256,7 @@ export function SettingsManager({
               />
             </div>
 
-            <Button type="submit" disabled={saving}>
+            <Button type="submit" disabled={saving || loading}>
               <Save className="h-4 w-4" />
               <span>{saving ? "Saving…" : "Save Settings"}</span>
             </Button>
@@ -292,6 +298,20 @@ export function SettingsManager({
           )}
 
           <div className="divide-y divide-border text-xs">
+            {loading &&
+              [0, 1].map((i) => (
+                <div
+                  key={i}
+                  className="flex items-center justify-between py-2.5"
+                  aria-hidden="true"
+                >
+                  <div className="flex items-center">
+                    <Skeleton className="h-4 w-32" />
+                    <Skeleton className="ml-2 h-4 w-28" />
+                  </div>
+                  <Skeleton className="h-4 w-16" />
+                </div>
+              ))}
             {apiKeys.map((k) => (
               <div key={k.id} className="flex items-center justify-between py-2.5">
                 <div>

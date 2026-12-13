@@ -120,8 +120,59 @@
 @layer base {
   * {
     border-color: var(--border);
+    /* Firefox: thin scrollbar, themed thumb on transparent track */
+    scrollbar-width: thin;
+    scrollbar-color: var(--input) transparent;
   }
 
+  html {
+    /* Reserve scrollbar space so overlays never shift fixed chrome */
+    scrollbar-gutter: stable;
+  }
+
+  /* WebKit/Blink: thin elegant scrollbar matching the theme */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--input);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in srgb, var(--primary) 55%, var(--input));
+  }
+
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+
+/*
+ * Radix Select scroll-locks the body (react-remove-scroll), hiding the
+ * scrollbar and widening the viewport — fixed right-anchored chrome
+ * (admin navbar) would jump right by the scrollbar width. The library
+ * exposes that width as --removed-body-scroll-bar-size; pull the navbar
+ * back by exactly that amount while locked. lg-only: below that the
+ * navbar is sticky in-flow and body margin compensation already applies.
+ */
+@layer utilities {
+  @media (min-width: 1024px) {
+    body[data-scroll-locked] .scroll-lock-right-compensate {
+      right: var(--removed-body-scroll-bar-size, 0px);
+    }
+  }
+}
+
+@layer base {
   body {
     background-color: var(--background);
     color: var(--foreground);

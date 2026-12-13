@@ -43,6 +43,7 @@ const ALLOWED_TAGS = [
   "b",
   "em",
   "i",
+  "s",
   "blockquote",
   "br",
   "hr",

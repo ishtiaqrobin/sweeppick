@@ -34,7 +34,7 @@ export function AdminNavbar({ userEmail }: { userEmail: string }) {
   const pathname = usePathname();
 
   return (
-    <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-background/95 px-4 backdrop-blur sm:px-6 lg:fixed lg:top-0 lg:right-0 lg:left-64 lg:px-8">
+    <header className="scroll-lock-right-compensate sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-background/95 px-4 backdrop-blur sm:px-6 lg:fixed lg:top-0 lg:right-0 lg:left-64 lg:px-8">
       <h1 className="min-w-0 truncate font-serif text-lg font-bold">
         {sectionTitle(pathname)}
       </h1>

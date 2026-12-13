@@ -30,6 +30,7 @@ import {
 import { Textarea } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import { ImageInsertDialog, LinkInsertDialog } from "./editor-dialogs";
 
 function ToolbarButton({
   title,
@@ -85,6 +86,13 @@ export function TipTapHtmlEditor({
   onChange: (nextHtml: string) => void;
 }) {
   const [mode, setMode] = React.useState<"visual" | "html">("visual");
+  const [linkDialog, setLinkDialog] = React.useState<null | {
+    initialUrl: string;
+    hasSelection: boolean;
+    from: number;
+    to: number;
+  }>(null);
+  const [imageDialog, setImageDialog] = React.useState(false);
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -114,24 +122,46 @@ export function TipTapHtmlEditor({
     setMode(targetMode);
   }
 
-  function promptLink() {
+  function openLinkDialog() {
     if (!editor) return;
-    const prev = editor.getAttributes("link").href as string | undefined;
-    const url = window.prompt("Enter URL", prev || "https://www.amazon.com/dp/");
-    if (url === null) return;
-    if (url === "") {
-      editor.chain().focus().extendMarkRange("link").unsetLink().run();
-      return;
-    }
-    editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
+    const { from, to } = editor.state.selection;
+    setLinkDialog({
+      initialUrl: (editor.getAttributes("link").href as string) || "",
+      hasSelection: from !== to,
+      from,
+      to,
+    });
   }
 
-  function promptImage() {
-    if (!editor) return;
-    const src = window.prompt("Enter image URL", "https://media.sweeppick.com/");
-    if (!src) return;
-    const alt = window.prompt("Alt text (describe the image)", "") ?? "";
-    editor.chain().focus().setImage({ src, alt }).run();
+  function insertLink(href: string, text?: string) {
+    if (!editor || !linkDialog) return;
+    const { from, to, hasSelection } = linkDialog;
+    setLinkDialog(null);
+    if (hasSelection) {
+      editor
+        .chain()
+        .focus()
+        .setTextSelection({ from, to })
+        .extendMarkRange("link")
+        .setLink({ href })
+        .run();
+    } else {
+      editor
+        .chain()
+        .focus()
+        .setTextSelection({ from, to })
+        .insertContent({
+          type: "text",
+          text: text || href,
+          marks: [{ type: "link", attrs: { href } }],
+        })
+        .run();
+    }
+  }
+
+  function insertImage(src: string, alt: string) {
+    setImageDialog(false);
+    editor?.chain().focus().setImage({ src, alt }).run();
   }
 
   const text = mode === "visual" && editor ? editor.getText() : stripHtml(value);
@@ -252,7 +282,7 @@ export function TipTapHtmlEditor({
               <ToolbarButton
                 title="Insert Link"
                 active={editor.isActive("link")}
-                onClick={promptLink}
+                onClick={openLinkDialog}
               >
                 <Link2 className="h-4 w-4" />
               </ToolbarButton>
@@ -266,7 +296,7 @@ export function TipTapHtmlEditor({
               >
                 <Link2Off className="h-4 w-4" />
               </ToolbarButton>
-              <ToolbarButton title="Insert Image by URL" onClick={promptImage}>
+              <ToolbarButton title="Insert Image (library or URL)" onClick={() => setImageDialog(true)}>
                 <ImageIcon className="h-4 w-4" />
               </ToolbarButton>
               <ToolbarSeparator />
@@ -306,6 +336,22 @@ export function TipTapHtmlEditor({
           placeholder="<h2>Section Heading</h2><p>Paste or edit raw HTML from sweeppick-writer…</p>"
         />
       </TabsContent>
+
+      {linkDialog && (
+        <LinkInsertDialog
+          initialUrl={linkDialog.initialUrl}
+          hasSelection={linkDialog.hasSelection}
+          onClose={() => setLinkDialog(null)}
+          onInsert={insertLink}
+          onRemove={() => {
+            setLinkDialog(null);
+            editor?.chain().focus().extendMarkRange("link").unsetLink().run();
+          }}
+        />
+      )}
+      {imageDialog && (
+        <ImageInsertDialog onClose={() => setImageDialog(false)} onInsert={insertImage} />
+      )}
 
       <div className="flex items-center justify-between border-t border-border bg-card px-3 py-1.5 text-xs text-muted-foreground">
         <span>

@@ -67,6 +67,10 @@ export default async function AdminEditPostPage({
         focusKeyword: post.focusKeyword || "",
         rating: post.rating ? String(post.rating) : "",
         verdictSummary: post.verdictSummary || "",
+        canonicalUrl: post.canonicalUrl || "",
+        noindex: Boolean(post.noindex),
+        ogImageUrl: post.ogImageUrl || "",
+        updatedAt: post.updatedAt,
         products: parsedProducts,
         faqs: parsedFaqs,
       }}

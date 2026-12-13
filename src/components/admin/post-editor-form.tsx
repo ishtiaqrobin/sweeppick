@@ -2,7 +2,18 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Save, Trash2, Upload } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  CheckCircle2,
+  Eye,
+  Library,
+  Plus,
+  Save,
+  Trash2,
+  Upload,
+  XCircle,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,6 +38,9 @@ import type { FaqItem } from "@/lib/post-processor";
 import { routePrefixForPostType } from "@/lib/routes";
 import type { SchemaProductItem } from "@/lib/schema-jsonld";
 import { normalizePostSlug } from "@/lib/slug";
+import { prepareImageForUpload } from "@/lib/image-client";
+import { buildSeoChecklist } from "@/lib/seo-checklist";
+import { ImageInsertDialog } from "./editor-dialogs";
 import { SerpPreview } from "./serp-preview";
 import { TipTapHtmlEditor } from "./tiptap-editor";
 
@@ -51,6 +65,10 @@ export interface PostEditorInitialData {
   focusKeyword: string;
   rating: string;
   verdictSummary: string;
+  canonicalUrl: string;
+  noindex: boolean;
+  ogImageUrl: string;
+  updatedAt: number | null;
   products: SchemaProductItem[];
   faqs: FaqItem[];
 }
@@ -103,10 +121,109 @@ export function PostEditorForm({
     initialData?.products || []
   );
   const [faqs, setFaqs] = React.useState<FaqItem[]>(initialData?.faqs || []);
+  const [canonicalUrl, setCanonicalUrl] = React.useState(initialData?.canonicalUrl || "");
+  const [noindex, setNoindex] = React.useState(Boolean(initialData?.noindex));
+  const [ogImageUrl, setOgImageUrl] = React.useState(initialData?.ogImageUrl || "");
   const [saving, setSaving] = React.useState(false);
   const [uploadingImage, setUploadingImage] = React.useState(false);
+  const [editorKey, setEditorKey] = React.useState(0);
+  const [featuredPickerOpen, setFeaturedPickerOpen] = React.useState(false);
+  const [catalogOpen, setCatalogOpen] = React.useState(false);
+  const [restoreOffer, setRestoreOffer] = React.useState<null | {
+    savedAt: number;
+    data: Record<string, unknown>;
+  }>(null);
 
   const routePrefix = routePrefixForPostType(postType);
+
+  // ---- Autosave (localStorage only; zero server cost) ----
+  const autosaveKey = `sweeppick:post-autosave:${initialData?.id ?? "new"}`;
+  const snapshot = React.useMemo(
+    () => ({
+      title, slug, postType, status, scheduledLocal, excerpt, contentHtml,
+      selectedCategories, featuredImageUrl, featuredImageAlt, youtubeVideoId,
+      seoTitle, seoDescription, focusKeyword, rating, verdictSummary,
+      canonicalUrl, noindex, ogImageUrl, products, faqs,
+    }),
+    [title, slug, postType, status, scheduledLocal, excerpt, contentHtml,
+     selectedCategories, featuredImageUrl, featuredImageAlt, youtubeVideoId,
+     seoTitle, seoDescription, focusKeyword, rating, verdictSummary,
+     canonicalUrl, noindex, ogImageUrl, products, faqs]
+  );
+  const snapshotJson = JSON.stringify(snapshot);
+  const [initialSnapshotJson, setInitialSnapshotJson] = React.useState(snapshotJson);
+  const isDirty = snapshotJson !== initialSnapshotJson;
+
+  React.useEffect(() => {
+    try {
+      const raw = localStorage.getItem(autosaveKey);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as { savedAt: number; data: Record<string, unknown> };
+      const serverUpdatedMs = (initialData?.updatedAt ?? 0) * 1000;
+      if (parsed.savedAt > serverUpdatedMs && JSON.stringify(parsed.data) !== initialSnapshotJson) {
+        const offer = parsed;
+        setTimeout(() => setRestoreOffer(offer), 0);
+      }
+    } catch { /* ignore corrupt autosave */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  React.useEffect(() => {
+    if (!isDirty) return;
+    const t = setTimeout(() => {
+      try {
+        localStorage.setItem(autosaveKey, JSON.stringify({ savedAt: Date.now(), data: snapshot }));
+      } catch { /* storage full — autosave is best-effort */ }
+    }, 3000);
+    return () => clearTimeout(t);
+  }, [snapshot, isDirty, autosaveKey]);
+
+  React.useEffect(() => {
+    if (!isDirty) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => e.preventDefault();
+    const onClick = (e: MouseEvent) => {
+      const anchor = (e.target as HTMLElement).closest?.("a[href^='/admin']");
+      if (anchor && !window.confirm("You have unsaved changes. Leave anyway? (Autosave backup is kept in this browser.)")) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    document.addEventListener("click", onClick, true);
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      document.removeEventListener("click", onClick, true);
+    };
+  }, [isDirty]);
+
+  function restoreAutosave() {
+    if (!restoreOffer) return;
+    const d = restoreOffer.data as Partial<typeof snapshot>;
+    if (typeof d.title === "string") setTitle(d.title);
+    if (typeof d.slug === "string") { setSlug(d.slug); setSlugTouched(true); }
+    if (d.postType) setPostType(d.postType);
+    if (d.status) setStatus(d.status);
+    if (typeof d.scheduledLocal === "string") setScheduledLocal(d.scheduledLocal);
+    if (typeof d.excerpt === "string") setExcerpt(d.excerpt);
+    if (typeof d.contentHtml === "string") setContentHtml(d.contentHtml);
+    if (Array.isArray(d.selectedCategories)) setSelectedCategories(d.selectedCategories);
+    if (typeof d.featuredImageUrl === "string") setFeaturedImageUrl(d.featuredImageUrl);
+    if (typeof d.featuredImageAlt === "string") setFeaturedImageAlt(d.featuredImageAlt);
+    if (typeof d.youtubeVideoId === "string") setYoutubeVideoId(d.youtubeVideoId);
+    if (typeof d.seoTitle === "string") setSeoTitle(d.seoTitle);
+    if (typeof d.seoDescription === "string") setSeoDescription(d.seoDescription);
+    if (typeof d.focusKeyword === "string") setFocusKeyword(d.focusKeyword);
+    if (typeof d.rating === "string") setRating(d.rating);
+    if (typeof d.verdictSummary === "string") setVerdictSummary(d.verdictSummary);
+    if (typeof d.canonicalUrl === "string") setCanonicalUrl(d.canonicalUrl);
+    if (typeof d.noindex === "boolean") setNoindex(d.noindex);
+    if (typeof d.ogImageUrl === "string") setOgImageUrl(d.ogImageUrl);
+    if (Array.isArray(d.products)) setProducts(d.products);
+    if (Array.isArray(d.faqs)) setFaqs(d.faqs);
+    setEditorKey((k) => k + 1);
+    setRestoreOffer(null);
+    toast.success("Autosave restored. Review, then save.");
+  }
 
   function handleTitleChange(nextTitle: string) {
     setTitle(nextTitle);
@@ -127,8 +244,9 @@ export function PostEditorForm({
 
     setUploadingImage(true);
     try {
+      const prepared = await prepareImageForUpload(file);
       const fd = new FormData();
-      fd.append("file", file);
+      fd.append("file", prepared);
       fd.append("alt", featuredImageAlt || title || file.name);
 
       const res = await fetch("/api/admin/media", { method: "POST", body: fd });
@@ -184,6 +302,9 @@ export function PostEditorForm({
         seoTitle: seoTitle.trim() || null,
         seoDescription: seoDescription.trim() || null,
         focusKeyword: focusKeyword.trim() || null,
+        canonicalUrl: canonicalUrl.trim() || null,
+        noindex,
+        ogImageUrl: ogImageUrl.trim() || null,
         rating: rating ? Number(rating) : null,
         verdictSummary: verdictSummary.trim() || null,
         products: products.filter((p) => p.asin.trim() && p.name.trim()),
@@ -211,6 +332,8 @@ export function PostEditorForm({
       }
 
       setStatus(targetStatus);
+      try { localStorage.removeItem(autosaveKey); } catch { /* noop */ }
+      setInitialSnapshotJson(JSON.stringify({ ...snapshot, status: targetStatus }));
       toast.success(isEdit ? "Post updated." : "Post created.");
       if (!isEdit) {
         router.push(`/admin/posts/${data.post.id}`);
@@ -238,6 +361,28 @@ export function PostEditorForm({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {isDirty && (
+            <span className="text-xs text-muted-foreground">Unsaved changes · autosaved locally</span>
+          )}
+          {isEdit && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={async () => {
+                try {
+                  const res = await fetch(`/api/admin/posts/${initialData!.id}/preview-token`, { method: "POST" });
+                  const data = (await res.json()) as { url?: string };
+                  if (data.url) {
+                    if (isDirty) toast.info("Preview shows the last saved version — save to include current changes.");
+                    window.open(data.url, "_blank", "noopener");
+                  } else toast.error("Could not create preview link.");
+                } catch { toast.error("Could not create preview link."); }
+              }}
+            >
+              <Eye className="h-4 w-4" />
+              <span>Preview</span>
+            </Button>
+          )}
           <Button
             type="button"
             variant="outline"
@@ -252,6 +397,21 @@ export function PostEditorForm({
           </Button>
         </div>
       </div>
+
+      {restoreOffer && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+          <span>
+            A newer autosave from {new Date(restoreOffer.savedAt).toLocaleString()} exists in this browser.
+          </span>
+          <span className="flex gap-2">
+            <Button type="button" size="sm" onClick={restoreAutosave}>Restore autosave</Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => {
+              try { localStorage.removeItem(autosaveKey); } catch { /* noop */ }
+              setRestoreOffer(null);
+            }}>Discard</Button>
+          </span>
+        </div>
+      )}
 
       {/* 2-Column Workspace */}
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
@@ -324,7 +484,7 @@ export function PostEditorForm({
 
               <div className="space-y-1.5">
                 <Label>Article Body (Visual TipTap + Raw HTML)</Label>
-                <TipTapHtmlEditor value={contentHtml} onChange={setContentHtml} />
+                <TipTapHtmlEditor key={editorKey} value={contentHtml} onChange={setContentHtml} />
               </div>
             </CardContent>
           </Card>
@@ -335,20 +495,26 @@ export function PostEditorForm({
               <CardTitle className="font-serif text-lg">
                 Quick Verdict & Structured Top Picks (JSON-LD + Cards)
               </CardTitle>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() =>
-                  setProducts((prev) => [
-                    ...prev,
-                    { asin: "", name: "", badge: "Best Overall", rating: 4.8, pros: [], cons: [] },
-                  ])
-                }
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>Add Product</span>
-              </Button>
+              <span className="flex gap-2">
+                <Button type="button" size="sm" variant="outline" onClick={() => setCatalogOpen(true)}>
+                  <Library className="h-3.5 w-3.5" />
+                  <span>Add from Catalog</span>
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    setProducts((prev) => [
+                      ...prev,
+                      { asin: "", name: "", badge: "Best Overall", pros: [], cons: [] },
+                    ])
+                  }
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add Product</span>
+                </Button>
+              </span>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-[1fr_140px]">
@@ -381,13 +547,26 @@ export function PostEditorForm({
                     <span className="text-xs font-bold uppercase text-primary">
                       Product #{idx + 1}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => setProducts((prev) => prev.filter((_, i) => i !== idx))}
-                      className="text-xs text-destructive hover:underline"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    <span className="flex items-center gap-1">
+                      <button type="button" aria-label="Move product up" disabled={idx === 0}
+                        onClick={() => setProducts((prev) => { const next=[...prev]; [next[idx-1],next[idx]]=[next[idx],next[idx-1]]; return next; })}
+                        className="rounded p-1 text-muted-foreground hover:bg-secondary disabled:opacity-30">
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </button>
+                      <button type="button" aria-label="Move product down" disabled={idx === products.length - 1}
+                        onClick={() => setProducts((prev) => { const next=[...prev]; [next[idx+1],next[idx]]=[next[idx],next[idx+1]]; return next; })}
+                        className="rounded p-1 text-muted-foreground hover:bg-secondary disabled:opacity-30">
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Remove product"
+                        onClick={() => setProducts((prev) => prev.filter((_, i) => i !== idx))}
+                        className="rounded p-1 text-destructive hover:bg-secondary"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </span>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-4">
                     <Input
@@ -805,6 +984,62 @@ export function PostEditorForm({
                   placeholder="Summarize the research and top pick…"
                 />
               </div>
+
+              <div className="space-y-1.5">
+                <Label>Canonical URL (optional)</Label>
+                <Input
+                  value={canonicalUrl}
+                  onChange={(e) => setCanonicalUrl(e.target.value)}
+                  placeholder="Leave blank for the post URL"
+                  className="font-mono text-xs"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label>OG / Social Image URL (optional)</Label>
+                <Input
+                  value={ogImageUrl}
+                  onChange={(e) => setOgImageUrl(e.target.value)}
+                  placeholder="Leave blank to use featured image"
+                  className="font-mono text-xs"
+                />
+              </div>
+
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={noindex}
+                  onChange={(e) => setNoindex(e.target.checked)}
+                  className="h-4 w-4 accent-primary"
+                />
+                <span>Noindex (exclude from search + sitemap)</span>
+              </label>
+
+              <div className="rounded-lg border border-border bg-background p-3">
+                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                  SEO Checklist
+                </p>
+                <ul className="space-y-1.5">
+                  {buildSeoChecklist({
+                    title, seoTitle, seoDescription, slug, focusKeyword,
+                    contentHtml, featuredImageUrl, featuredImageAlt,
+                    faqCount: faqs.filter((f) => f.question.trim() && f.answer.trim()).length,
+                    postType,
+                  }).map((check) => (
+                    <li key={check.id} className="flex items-start gap-2 text-sm" title={check.pass ? undefined : check.hint}>
+                      {check.pass ? (
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-600 dark:text-green-400" />
+                      ) : (
+                        <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                      )}
+                      <span className={check.pass ? "" : "text-muted-foreground"}>
+                        {check.label}
+                        {!check.pass && <span className="block text-xs">{check.hint}</span>}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </CardContent>
           </Card>
 
@@ -822,7 +1057,15 @@ export function PostEditorForm({
                 />
               </div>
 
-              <div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setFeaturedPickerOpen(true)}
+                  className="inline-flex items-center gap-2 rounded-md border border-border bg-secondary px-3 py-2 text-xs font-medium text-secondary-foreground hover:opacity-90"
+                >
+                  <Library className="h-3.5 w-3.5" />
+                  <span>Choose from Library</span>
+                </button>
                 <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-secondary px-3 py-2 text-xs font-medium text-secondary-foreground hover:opacity-90">
                   <Upload className="h-3.5 w-3.5" />
                   <span>{uploadingImage ? "Uploading to R2…" : "Upload WebP/Image to R2"}</span>
@@ -857,7 +1100,190 @@ export function PostEditorForm({
           </Card>
         </div>
       </div>
+
+      {featuredPickerOpen && (
+        <ImageInsertDialog
+          onClose={() => setFeaturedPickerOpen(false)}
+          onInsert={(src, alt) => {
+            setFeaturedImageUrl(src);
+            if (alt) setFeaturedImageAlt(alt);
+            setFeaturedPickerOpen(false);
+          }}
+        />
+      )}
+      {catalogOpen && (
+        <CatalogPickerDialog
+          existingAsins={products.map((p) => p.asin.toUpperCase())}
+          onClose={() => setCatalogOpen(false)}
+          onPick={(product) => {
+            setProducts((prev) => [...prev, product]);
+            setCatalogOpen(false);
+            toast.success(`Added ${product.name} from catalog.`);
+          }}
+        />
+      )}
     </div>
   );
 }
 
+interface CatalogProduct {
+  asin: string;
+  asinUk: string | null;
+  asinCa: string | null;
+  title: string;
+  brand: string | null;
+  model: string | null;
+  imageUrl: string | null;
+  suctionPa: number | null;
+  navigationType: string | null;
+  obstacleAvoidance: string | null;
+  mopType: string | null;
+  dockFunctionsJson: string | null;
+  batteryMinutes: number | null;
+  dustbinMl: number | null;
+  waterTankMl: number | null;
+  heightCm: number | null;
+  noiseDb: number | null;
+  floorTypesJson: string | null;
+  petHairSuitability: string | null;
+  appVoiceSupport: string | null;
+  ourRating: number | null;
+  prosJson: string | null;
+  consJson: string | null;
+  bestFor: string | null;
+}
+
+function parseJsonArray(raw: string | null): string[] {
+  if (!raw) return [];
+  try {
+    const v = JSON.parse(raw) as unknown;
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Pick a Manual Products catalog entry; prefills the post product (single source of truth for specs). */
+function CatalogPickerDialog({
+  existingAsins,
+  onClose,
+  onPick,
+}: {
+  existingAsins: string[];
+  onClose: () => void;
+  onPick: (product: SchemaProductItem) => void;
+}) {
+  const [query, setQuery] = React.useState("");
+  const [items, setItems] = React.useState<CatalogProduct[]>([]);
+  const [loading, setLoading] = React.useState(true);
+
+  React.useEffect(() => {
+    (async () => {
+      try {
+        const res = await fetch("/api/admin/products");
+        const data = (await res.json()) as { products?: CatalogProduct[] };
+        setItems(data.products ?? []);
+      } catch {
+        setItems([]);
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, []);
+
+  const q = query.trim().toLowerCase();
+  const filtered = items.filter(
+    (p) =>
+      !q ||
+      p.title.toLowerCase().includes(q) ||
+      p.asin.toLowerCase().includes(q) ||
+      (p.brand ?? "").toLowerCase().includes(q) ||
+      (p.model ?? "").toLowerCase().includes(q)
+  );
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-4 pt-[10vh]"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Add product from catalog"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="w-full max-w-lg rounded-xl border border-border bg-popover p-5 text-popover-foreground shadow-xl">
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="font-serif text-lg font-bold">Add from Catalog</h2>
+          <button type="button" onClick={onClose} aria-label="Close" className="rounded p-1 text-muted-foreground hover:bg-secondary">
+            ✕
+          </button>
+        </div>
+        <Input
+          autoFocus
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search catalog by name, brand, model or ASIN…"
+        />
+        <div className="mt-3 max-h-80 space-y-1 overflow-y-auto">
+          {loading && <p className="py-3 text-sm text-muted-foreground">Loading catalog…</p>}
+          {!loading && filtered.length === 0 && (
+            <p className="py-3 text-sm text-muted-foreground">
+              No catalog products found. Add products under Manual Products first.
+            </p>
+          )}
+          {filtered.map((p) => {
+            const already = existingAsins.includes(p.asin.toUpperCase());
+            return (
+              <button
+                key={p.asin}
+                type="button"
+                disabled={already}
+                onClick={() =>
+                  onPick({
+                    asin: p.asin,
+                    asinUk: p.asinUk,
+                    asinCa: p.asinCa,
+                    name: p.title,
+                    brand: p.brand,
+                    model: p.model,
+                    badge: "",
+                    imageUrl: p.imageUrl,
+                    editorialScore: p.ourRating,
+                    rating: p.ourRating,
+                    suctionPa: p.suctionPa,
+                    navigationType: p.navigationType,
+                    obstacleAvoidance: p.obstacleAvoidance,
+                    mopType: p.mopType,
+                    dockFunctions: parseJsonArray(p.dockFunctionsJson) as SchemaProductItem["dockFunctions"],
+                    batteryMinutes: p.batteryMinutes,
+                    dustbinMl: p.dustbinMl,
+                    waterTankMl: p.waterTankMl,
+                    heightCm: p.heightCm,
+                    noiseDb: p.noiseDb,
+                    floorTypes: parseJsonArray(p.floorTypesJson) as SchemaProductItem["floorTypes"],
+                    petHairSuitability: p.petHairSuitability,
+                    appVoiceSupport: p.appVoiceSupport,
+                    bestFor: p.bestFor,
+                    pros: parseJsonArray(p.prosJson),
+                    cons: parseJsonArray(p.consJson),
+                  })
+                }
+                className="flex w-full items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-left hover:bg-secondary disabled:opacity-50"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-medium">{p.title}</span>
+                  <span className="block font-mono text-xs text-muted-foreground">
+                    {p.asin}{p.brand ? ` · ${p.brand}` : ""}{p.model ? ` ${p.model}` : ""}
+                  </span>
+                </span>
+                <span className="shrink-0 text-xs font-semibold text-primary">
+                  {already ? "Added" : "Add"}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

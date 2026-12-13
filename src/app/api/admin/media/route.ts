@@ -1,16 +1,37 @@
-import { eq } from "drizzle-orm";
+import { desc, eq, like, or } from "drizzle-orm";
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { insertMediaRecord, listMediaRecords } from "@/db/queries/products";
 import { media } from "@/db/schema";
 import { apiError, requireAdminApi } from "@/lib/api-auth";
 import { SITE_DEFAULTS } from "@/lib/constants";
 import { deleteImageFromR2, uploadImageToR2, validateImageUpload } from "@/lib/r2";
 
+/**
+ * GET /api/admin/media[?q=term]
+ * Without q: latest 120 items. With q: filename/altText match, latest 60
+ * (used by the editor's media library picker). Same { media: [...] } shape.
+ */
 export async function GET(request: Request) {
   const auth = await requireAdminApi(request);
   if (!auth.ok) return auth.response;
 
-  const items = await listMediaRecords(auth.db, 120);
+  const rawQuery = new URL(request.url).searchParams.get("q")?.trim() ?? "";
+  // Strip LIKE wildcards so user input matches literally.
+  const query = rawQuery.replace(/[%_\\]/g, "").slice(0, 100);
+
+  if (!query) {
+    const items = await listMediaRecords(auth.db, 120);
+    return NextResponse.json({ media: items });
+  }
+
+  const pattern = `%${query}%`;
+  const items = await auth.db
+    .select()
+    .from(media)
+    .where(or(like(media.filename, pattern), like(media.altText, pattern)))
+    .orderBy(desc(media.createdAt))
+    .limit(60);
   return NextResponse.json({ media: items });
 }
 
@@ -60,6 +81,47 @@ export async function POST(request: Request) {
   return NextResponse.json({ media: saved }, { status: 201 });
 }
 
+const updateMediaSchema = z.object({
+  id: z.number().int().positive(),
+  altText: z
+    .string()
+    .trim()
+    .max(250)
+    .nullable()
+    .transform((value) => (value === "" ? null : value)),
+});
+
+/** PATCH /api/admin/media — body { id, altText } (altText ≤250 chars, nullable). */
+export async function PATCH(request: Request) {
+  const auth = await requireAdminApi(request);
+  if (!auth.ok) return auth.response;
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return apiError("VALIDATION_ERROR", "Invalid JSON body.", 422);
+  }
+
+  const parsed = updateMediaSchema.safeParse(body);
+  if (!parsed.success) {
+    return apiError("VALIDATION_ERROR", "Invalid media input.", 422, parsed.error.flatten());
+  }
+
+  const updated = await auth.db
+    .update(media)
+    .set({ altText: parsed.data.altText })
+    .where(eq(media.id, parsed.data.id))
+    .returning()
+    .get();
+
+  if (!updated) {
+    return apiError("NOT_FOUND", "Media item not found.", 404);
+  }
+
+  return NextResponse.json({ media: updated });
+}
+
 export async function DELETE(request: Request) {
   const auth = await requireAdminApi(request);
   if (!auth.ok) return auth.response;
@@ -81,4 +143,3 @@ export async function DELETE(request: Request) {
   await auth.db.delete(media).where(eq(media.id, id));
   return NextResponse.json({ ok: true });
 }
-

@@ -112,6 +112,8 @@ export interface CreateOrUpdatePostParams {
   seoDescription?: string | null;
   focusKeyword?: string | null;
   canonicalUrl?: string | null;
+  noindex?: boolean;
+  ogImageUrl?: string | null;
   status?: PostStatus;
   publishedAt?: number | null;
   rating?: number | null;
@@ -173,6 +175,8 @@ export async function createProcessedPost(
       seoDescription: input.seoDescription?.trim() || null,
       focusKeyword: input.focusKeyword?.trim() || null,
       canonicalUrl: input.canonicalUrl?.trim() || null,
+      noindex: input.noindex ? 1 : 0,
+      ogImageUrl: input.ogImageUrl?.trim() || null,
       rating: input.rating ?? null,
       verdictSummary: input.verdictSummary?.trim() || null,
       authorName: input.authorName?.trim() || null,
@@ -274,6 +278,8 @@ export async function updateProcessedPost(
         : {}),
       ...(patch.focusKeyword !== undefined ? { focusKeyword: patch.focusKeyword } : {}),
       ...(patch.canonicalUrl !== undefined ? { canonicalUrl: patch.canonicalUrl } : {}),
+      ...(patch.noindex !== undefined ? { noindex: patch.noindex ? 1 : 0 } : {}),
+      ...(patch.ogImageUrl !== undefined ? { ogImageUrl: patch.ogImageUrl } : {}),
       ...(patch.rating !== undefined ? { rating: patch.rating } : {}),
       ...(patch.verdictSummary !== undefined
         ? { verdictSummary: patch.verdictSummary }

@@ -313,42 +313,67 @@ export function ArticleLayout({
               </section>
             )}
 
-            {/* 9. Structured Pros & Cons (for top pick / single review) */}
-            {topPick && ((topPick.pros?.length ?? 0) > 0 || (topPick.cons?.length ?? 0) > 0) && (
+            {/* 9. Structured Pros & Cons (every pick that has them) */}
+            {resolvedProducts.some(
+              (p) => (p.pros?.length ?? 0) > 0 || (p.cons?.length ?? 0) > 0
+            ) && (
               <section aria-label="Pros and cons" className="my-10 max-w-[72ch]">
                 <h2 className="mb-4 font-serif text-2xl font-bold text-foreground">
-                  {topPick.name}: Pros & Cons
+                  {resolvedProducts.length === 1
+                    ? `${resolvedProducts[0].name}: Pros & Cons`
+                    : "Pros & Cons by Pick"}
                 </h2>
-                <div className="abw-pros-cons">
-                  <div className="abw-pros-card">
-                    <h3 className="mb-2.5 flex items-center gap-2 font-sans text-sm font-bold uppercase tracking-wide text-green-800 dark:text-green-300">
-                      <CheckCircle2 className="h-4 w-4" />
-                      <span>What We Like</span>
-                    </h3>
-                    <ul className="space-y-2 text-sm">
-                      {(topPick.pros || []).map((pro, i) => (
-                        <li key={i} className="flex items-start gap-2">
-                          <span className="mt-1 font-bold text-green-700 dark:text-green-400">+</span>
-                          <span>{pro}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className="abw-cons-card">
-                    <h3 className="mb-2.5 flex items-center gap-2 font-sans text-sm font-bold uppercase tracking-wide text-red-800 dark:text-red-300">
-                      <XCircle className="h-4 w-4" />
-                      <span>Trade-Offs</span>
-                    </h3>
-                    <ul className="space-y-2 text-sm">
-                      {(topPick.cons || []).map((con, i) => (
-                        <li key={i} className="flex items-start gap-2">
-                          <span className="mt-1 font-bold text-red-700 dark:text-red-400">−</span>
-                          <span>{con}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                <div className="space-y-6">
+                  {resolvedProducts
+                    .filter((p) => (p.pros?.length ?? 0) > 0 || (p.cons?.length ?? 0) > 0)
+                    .map((prod, idx) => (
+                      <div key={`${prod.asin}-${idx}`}>
+                        {resolvedProducts.length > 1 && (
+                          <h3 className="mb-2.5 font-serif text-lg font-bold text-foreground">
+                            {prod.name}
+                            {prod.badge ? (
+                              <span className="ml-2 align-middle font-sans text-xs font-semibold text-primary">
+                                {prod.badge}
+                              </span>
+                            ) : null}
+                          </h3>
+                        )}
+                        <div className="abw-pros-cons">
+                          {(prod.pros?.length ?? 0) > 0 && (
+                            <div className="abw-pros-card">
+                              <h4 className="mb-2.5 flex items-center gap-2 font-sans text-sm font-bold uppercase tracking-wide text-green-800 dark:text-green-300">
+                                <CheckCircle2 className="h-4 w-4" />
+                                <span>What We Like</span>
+                              </h4>
+                              <ul className="space-y-2 text-sm">
+                                {(prod.pros || []).map((pro, i) => (
+                                  <li key={i} className="flex items-start gap-2">
+                                    <span className="mt-1 font-bold text-green-700 dark:text-green-400">+</span>
+                                    <span>{pro}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                          {(prod.cons?.length ?? 0) > 0 && (
+                            <div className="abw-cons-card">
+                              <h4 className="mb-2.5 flex items-center gap-2 font-sans text-sm font-bold uppercase tracking-wide text-red-800 dark:text-red-300">
+                                <XCircle className="h-4 w-4" />
+                                <span>Trade-Offs</span>
+                              </h4>
+                              <ul className="space-y-2 text-sm">
+                                {(prod.cons || []).map((con, i) => (
+                                  <li key={i} className="flex items-start gap-2">
+                                    <span className="mt-1 font-bold text-red-700 dark:text-red-400">−</span>
+                                    <span>{con}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ))}
                 </div>
               </section>
             )}

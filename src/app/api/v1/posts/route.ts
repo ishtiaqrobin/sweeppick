@@ -80,7 +80,7 @@ export async function POST(request: Request) {
       await pingIndexNow([fullUrl], {
         siteUrl,
         indexNowKey: auth.env.INDEXNOW_KEY,
-      });
+      }, auth.db);
     }
   }
 

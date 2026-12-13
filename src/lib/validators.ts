@@ -101,6 +101,9 @@ export const createPostInputSchema = z.object({
   seoDescription: z.string().max(320).optional().nullable(),
   focusKeyword: z.string().max(120).optional().nullable(),
   canonicalUrl: httpUrlSchema.optional().nullable(),
+  // No .default(): update schema is .partial() and defaults would clear it on PATCH.
+  noindex: z.boolean().optional(),
+  ogImageUrl: httpUrlSchema.optional().nullable(),
   status: z.enum(POST_STATUSES).default("draft"),
   publishedAt: z.number().int().positive().optional().nullable(),
   rating: z.number().min(1).max(5).optional().nullable(),

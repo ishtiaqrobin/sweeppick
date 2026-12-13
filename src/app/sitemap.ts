@@ -49,7 +49,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: new Date(c.createdAt * 1000),
       priority: 0.8,
     })),
-    ...publishedPosts.map((p) => ({
+    ...publishedPosts.filter((p) => !p.noindex).map((p) => ({
       url: buildPostUrl({ routePrefix: p.routePrefix, slug: p.slug }, base),
       lastModified: new Date(p.updatedAt * 1000),
       priority: p.routePrefix === "best" ? 0.95 : 0.85,

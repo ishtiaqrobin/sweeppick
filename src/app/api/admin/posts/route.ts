@@ -1,4 +1,4 @@
-import { desc, eq, like, and } from "drizzle-orm";
+import { desc, eq, like, and, or } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { createProcessedPost } from "@/db/queries/posts";
@@ -22,8 +22,17 @@ export async function GET(request: Request) {
     conditions.push(eq(posts.status, statusParam));
   }
   if (q) {
-    conditions.push(like(posts.title, `%${q}%`));
+    const pattern = `%${q.replace(/[%_]/g, "")}%`;
+    conditions.push(
+      or(
+        like(posts.title, pattern),
+        like(posts.slug, pattern),
+        like(posts.focusKeyword, pattern)
+      )!
+    );
   }
+  const limitParam = Number(searchParams.get("limit"));
+  const limit = Number.isInteger(limitParam) && limitParam > 0 ? Math.min(limitParam, 200) : 200;
 
   const rows = await auth.db
     .select({
@@ -41,7 +50,7 @@ export async function GET(request: Request) {
     .from(posts)
     .where(conditions.length > 0 ? and(...conditions) : undefined)
     .orderBy(desc(posts.updatedAt), desc(posts.id))
-    .limit(200);
+    .limit(limit);
 
   return NextResponse.json({ posts: rows });
 }
@@ -83,7 +92,8 @@ export async function POST(request: Request) {
     if (auth.env.INDEXNOW_KEY) {
       await pingIndexNow(
         [buildPostUrl({ routePrefix: created.routePrefix, slug: created.slug }, siteUrl)],
-        { siteUrl, indexNowKey: auth.env.INDEXNOW_KEY }
+        { siteUrl, indexNowKey: auth.env.INDEXNOW_KEY },
+        auth.db
       );
     }
   }

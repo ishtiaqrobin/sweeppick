@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label, Textarea } from "@/components/ui/input";
@@ -12,12 +13,37 @@ interface CategoryRow {
   name: string;
   slug: string;
   description: string | null;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  sortOrder: number;
+  postCount?: number;
+}
+
+interface CategoryEditForm {
+  name: string;
+  slug: string;
+  description: string;
+  seoTitle: string;
+  seoDescription: string;
+  sortOrder: string;
+}
+
+async function readError(res: Response, fallback: string): Promise<string> {
+  try {
+    const data = (await res.json()) as { error?: { message?: string } };
+    return data.error?.message || fallback;
+  } catch {
+    return fallback;
+  }
 }
 
 export default function AdminCategoriesPage() {
   const [categories, setCategories] = React.useState<CategoryRow[]>([]);
   const [name, setName] = React.useState("");
   const [description, setDescription] = React.useState("");
+  const [editingId, setEditingId] = React.useState<number | null>(null);
+  const [editForm, setEditForm] = React.useState<CategoryEditForm | null>(null);
+  const [saving, setSaving] = React.useState(false);
 
   const loadCategories = React.useCallback(async () => {
     const res = await fetch("/api/admin/categories");
@@ -47,13 +73,83 @@ export default function AdminCategoriesPage() {
       setDescription("");
       await loadCategories();
     } else {
-      toast.error("Failed to create category.");
+      toast.error(await readError(res, "Failed to create category."));
     }
   }
 
-  async function handleDelete(id: number) {
-    await fetch(`/api/admin/categories?id=${id}`, { method: "DELETE" });
+  function startEdit(cat: CategoryRow) {
+    setEditingId(cat.id);
+    setEditForm({
+      name: cat.name,
+      slug: cat.slug,
+      description: cat.description || "",
+      seoTitle: cat.seoTitle || "",
+      seoDescription: cat.seoDescription || "",
+      sortOrder: String(cat.sortOrder ?? 0),
+    });
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+    setEditForm(null);
+  }
+
+  async function handleSaveEdit(e: React.FormEvent, cat: CategoryRow) {
+    e.preventDefault();
+    if (!editForm) return;
+
+    const sortOrder = Number(editForm.sortOrder);
+    if (!Number.isInteger(sortOrder)) {
+      toast.error("Sort order must be a whole number.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const res = await fetch("/api/admin/categories", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: cat.id,
+          name: editForm.name.trim(),
+          slug: editForm.slug.trim(),
+          description: editForm.description.trim() || null,
+          seoTitle: editForm.seoTitle.trim() || null,
+          seoDescription: editForm.seoDescription.trim() || null,
+          sortOrder,
+        }),
+      });
+      if (!res.ok) {
+        toast.error(await readError(res, "Failed to update category."));
+        return;
+      }
+      const data = (await res.json()) as { slugChanged?: boolean };
+      toast.success(
+        data.slugChanged
+          ? "Category updated. The old URL now 301-redirects to the new one."
+          : "Category updated."
+      );
+      cancelEdit();
+      await loadCategories();
+    } catch {
+      toast.error("Failed to update category.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete(cat: CategoryRow) {
+    const confirmed = window.confirm(
+      `Delete category "${cat.name}"? Posts keep existing but lose this category link.`
+    );
+    if (!confirmed) return;
+    const res = await fetch(`/api/admin/categories?id=${cat.id}`, { method: "DELETE" });
+    if (!res.ok) {
+      toast.error(await readError(res, "Failed to delete category."));
+      return;
+    }
     toast.success("Category removed.");
+    if (editingId === cat.id) cancelEdit();
     await loadCategories();
   }
 
@@ -78,16 +174,17 @@ export default function AdminCategoriesPage() {
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Pour-Over Brewers"
+                placeholder="Robot Vacuums for Pet Hair"
               />
             </div>
             <div className="space-y-1.5">
               <Label>Hub Description (SEO Intro)</Label>
               <Textarea
                 rows={2}
+                maxLength={500}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Hands-on reviews and comparisons of…"
+                placeholder="Reviews and comparisons of…"
               />
             </div>
             <Button type="submit">
@@ -105,20 +202,144 @@ export default function AdminCategoriesPage() {
         <CardContent>
           <div className="divide-y divide-border text-sm">
             {categories.map((cat) => (
-              <div key={cat.id} className="flex items-center justify-between py-3">
-                <div>
-                  <p className="font-semibold text-foreground">{cat.name}</p>
-                  <p className="font-mono text-xs text-muted-foreground">/category/{cat.slug}</p>
+              <div key={cat.id} className="py-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
+                      {cat.name}
+                      <Badge variant="outline">
+                        {cat.postCount ?? 0} post{(cat.postCount ?? 0) === 1 ? "" : "s"}
+                      </Badge>
+                    </p>
+                    <p className="font-mono text-xs text-muted-foreground">/category/{cat.slug}</p>
+                    {cat.description && (
+                      <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                        {cat.description}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => (editingId === cat.id ? cancelEdit() : startEdit(cat))}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                    >
+                      {editingId === cat.id ? (
+                        <X className="h-3.5 w-3.5" />
+                      ) : (
+                        <Pencil className="h-3.5 w-3.5" />
+                      )}
+                      <span>{editingId === cat.id ? "Close" : "Edit"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDelete(cat)}
+                      aria-label={`Delete ${cat.name}`}
+                      className="text-muted-foreground hover:text-destructive"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(cat.id)}
-                  className="text-muted-foreground hover:text-destructive"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+
+                {editingId === cat.id && editForm && (
+                  <form
+                    onSubmit={(e) => void handleSaveEdit(e, cat)}
+                    className="mt-4 space-y-4 rounded-md border border-border bg-secondary/30 p-4"
+                  >
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="space-y-1.5">
+                        <Label htmlFor={`cat-name-${cat.id}`}>Name</Label>
+                        <Input
+                          id={`cat-name-${cat.id}`}
+                          required
+                          maxLength={100}
+                          value={editForm.name}
+                          onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor={`cat-slug-${cat.id}`}>Slug</Label>
+                        <Input
+                          id={`cat-slug-${cat.id}`}
+                          required
+                          maxLength={120}
+                          value={editForm.slug}
+                          onChange={(e) => setEditForm({ ...editForm, slug: e.target.value })}
+                          className="font-mono"
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Changing the slug adds a 301 redirect from /category/{cat.slug} to the
+                          new URL.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor={`cat-description-${cat.id}`}>Description</Label>
+                      <Textarea
+                        id={`cat-description-${cat.id}`}
+                        rows={2}
+                        maxLength={500}
+                        value={editForm.description}
+                        onChange={(e) =>
+                          setEditForm({ ...editForm, description: e.target.value })
+                        }
+                      />
+                    </div>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="space-y-1.5">
+                        <Label htmlFor={`cat-seo-title-${cat.id}`}>SEO Title</Label>
+                        <Input
+                          id={`cat-seo-title-${cat.id}`}
+                          maxLength={120}
+                          value={editForm.seoTitle}
+                          onChange={(e) =>
+                            setEditForm({ ...editForm, seoTitle: e.target.value })
+                          }
+                          placeholder="Leave blank to use the category name"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor={`cat-sort-${cat.id}`}>Sort Order</Label>
+                        <Input
+                          id={`cat-sort-${cat.id}`}
+                          type="number"
+                          step={1}
+                          value={editForm.sortOrder}
+                          onChange={(e) =>
+                            setEditForm({ ...editForm, sortOrder: e.target.value })
+                          }
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor={`cat-seo-description-${cat.id}`}>SEO Description</Label>
+                      <Textarea
+                        id={`cat-seo-description-${cat.id}`}
+                        rows={2}
+                        maxLength={300}
+                        value={editForm.seoDescription}
+                        onChange={(e) =>
+                          setEditForm({ ...editForm, seoDescription: e.target.value })
+                        }
+                        placeholder="Leave blank to fall back to the description"
+                      />
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <Button type="submit" size="sm" disabled={saving}>
+                        {saving ? "Saving…" : "Save changes"}
+                      </Button>
+                      <Button type="button" size="sm" variant="outline" onClick={cancelEdit}>
+                        Cancel
+                      </Button>
+                    </div>
+                  </form>
+                )}
               </div>
             ))}
+            {categories.length === 0 && (
+              <p className="py-6 text-center text-muted-foreground">No categories yet.</p>
+            )}
           </div>
         </CardContent>
       </Card>

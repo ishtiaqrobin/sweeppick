@@ -51,6 +51,9 @@ export const posts = sqliteTable(
     seoDescription: text("seo_description"),
     focusKeyword: text("focus_keyword"),
     canonicalUrl: text("canonical_url"),
+    // 1 = exclude from search indexes + sitemap (migration 0001)
+    noindex: integer("noindex").notNull().default(0),
+    ogImageUrl: text("og_image_url"),
     rating: real("rating"),
     verdictSummary: text("verdict_summary"),
     authorName: text("author_name"),
@@ -214,6 +217,7 @@ export const clickEvents = sqliteTable(
   (table) => [
     index("idx_clicks_post").on(table.postId, table.clickedAt),
     index("idx_clicks_date").on(table.clickedAt),
+    index("idx_clicks_asin").on(table.asin, table.clickedAt),
   ]
 );
 
@@ -280,6 +284,25 @@ export const authRateLimits = sqliteTable("auth_rate_limits", {
   attempts: integer("attempts").notNull().default(0),
   windowStart: integer("window_start").notNull(),
   lockedUntil: integer("locked_until").notNull().default(0),
+});
+
+/** Recent 404 paths (upserted by the not-found beacon; migration 0001). */
+export const notFoundLog = sqliteTable(
+  "not_found_log",
+  {
+    path: text("path").primaryKey(),
+    hitCount: integer("hit_count").notNull().default(1),
+    firstSeen: integer("first_seen").notNull(),
+    lastSeen: integer("last_seen").notNull(),
+  },
+  (table) => [index("idx_not_found_hits").on(table.hitCount, table.lastSeen)]
+);
+
+/** Small key/value store for admin status (e.g. last IndexNow ping). */
+export const siteMeta = sqliteTable("site_meta", {
+  key: text("key").primaryKey(),
+  value: text("value"),
+  updatedAt: integer("updated_at").notNull(),
 });
 
 export type PostRecord = typeof posts.$inferSelect;

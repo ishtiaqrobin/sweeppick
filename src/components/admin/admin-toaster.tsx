@@ -21,8 +21,8 @@ export function AdminToaster() {
 
   return (
     <Toaster
-      position="bottom-left"
-      offset={{ bottom: 24, left: 24 }}
+      position="bottom-right"
+      offset={{ bottom: 24, right: 24 }}
       theme={resolvedTheme}
       icons={{
         success: <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />,

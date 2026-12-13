@@ -9,8 +9,11 @@ function Select({
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Root>) {
   // Note: Radix Select has no `modal` prop — it always scroll-locks via
-  // react-remove-scroll. The resulting fixed-navbar shift is compensated
-  // in globals.css (.scroll-lock-right-compensate + scrollbar-gutter).
+  // react-remove-scroll. Layout shift is prevented by the single
+  // mechanism in globals.css: `scrollbar-gutter: stable` on <html> plus
+  // neutralization of the library's margin compensation. Do not add
+  // per-component pull-backs — stacking compensations caused the
+  // main-content shrink bug.
   return <SelectPrimitive.Root data-slot="select" {...props} />;
 }
 

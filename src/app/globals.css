@@ -126,7 +126,12 @@
   }
 
   html {
-    /* Reserve scrollbar space so overlays never shift fixed chrome */
+    /*
+     * Single anti-shift mechanism: always reserve the scrollbar gutter,
+     * so hiding the scrollbar (Radix Select scroll-lock) never changes
+     * content width or moves fixed chrome. See the scroll-lock
+     * neutralization below — do NOT stack other compensations on top.
+     */
     scrollbar-gutter: stable;
   }
 
@@ -157,19 +162,24 @@
 }
 
 /*
- * Radix Select scroll-locks the body (react-remove-scroll), hiding the
- * scrollbar and widening the viewport — fixed right-anchored chrome
- * (admin navbar) would jump right by the scrollbar width. The library
- * exposes that width as --removed-body-scroll-bar-size; pull the navbar
- * back by exactly that amount while locked. lg-only: below that the
- * navbar is sticky in-flow and body margin compensation already applies.
+ * Radix Select scroll-locks the body via react-remove-scroll, which
+ * injects `body[data-scroll-locked] { margin-right: <gap>px !important }`
+ * to compensate for the hidden scrollbar. That compensation assumes the
+ * content widens when the scrollbar disappears — but with
+ * `scrollbar-gutter: stable` on <html> the gutter stays reserved, the
+ * width never changes, and the library's margin instead SHRINKS the main
+ * content (observed: content shifted left / narrowed on Select open).
+ *
+ * Fix: stable gutter is the single mechanism; neutralize the library's
+ * margin/padding compensation. The `html` prefix raises specificity
+ * above the library's injected `body[data-scroll-locked]` rule (both
+ * !important, so specificity — not order — decides). Fixed chrome
+ * (sidebar left-anchored; navbar right-0) stays put because the
+ * viewport/gutter geometry is constant whether the scrollbar shows.
  */
-@layer utilities {
-  @media (min-width: 1024px) {
-    body[data-scroll-locked] .scroll-lock-right-compensate {
-      right: var(--removed-body-scroll-bar-size, 0px);
-    }
-  }
+html body[data-scroll-locked] {
+  margin-right: 0 !important;
+  padding-right: 0 !important;
 }
 
 @layer base {

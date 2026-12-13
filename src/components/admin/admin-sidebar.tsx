@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowLeftRight,
   RobotVacuum,
+  ExternalLink,
   FileText,
   FolderTree,
   Image as ImageIcon,
@@ -13,6 +14,7 @@ import {
   Package,
   Settings,
   ShieldAlert,
+  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -27,7 +29,21 @@ const NAV_ITEMS = [
   { href: "/admin/settings", label: "Settings & Keys", icon: Settings },
 ];
 
-export function AdminSidebar({ userEmail }: { userEmail: string }) {
+/**
+ * Admin sidebar.
+ * lg+: fixed full-height w-64, always visible.
+ * <lg: off-canvas left drawer (hand-rolled transform, no Radix Dialog —
+ * avoids scroll-lock layout shift), toggled from the navbar hamburger.
+ */
+export function AdminSidebar({
+  userEmail,
+  open,
+  onClose,
+}: {
+  userEmail: string;
+  open: boolean;
+  onClose: () => void;
+}) {
   const pathname = usePathname();
   const router = useRouter();
 
@@ -38,17 +54,32 @@ export function AdminSidebar({ userEmail }: { userEmail: string }) {
   }
 
   return (
-    <aside className="flex w-full flex-col border-b border-border bg-card lg:fixed lg:inset-y-0 lg:left-0 lg:z-50 lg:w-64 lg:border-r lg:border-b-0">
-      <div className="flex h-16 shrink-0 items-center border-b border-border px-5">
-        <Link href="/admin" className="flex items-center gap-2">
+    <aside
+      aria-label="Admin navigation"
+      className={cn(
+        "fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-border bg-card shadow-xl transition-transform duration-300 ease-in-out lg:shadow-none",
+        open ? "translate-x-0" : "-translate-x-full",
+        "lg:translate-x-0"
+      )}
+    >
+      <div className="flex h-16 shrink-0 items-center justify-between border-b border-border px-5">
+        <Link href="/admin" onClick={onClose} className="flex items-center gap-2">
           <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
             <RobotVacuum className="h-4 w-4" />
           </span>
           <span className="font-serif text-lg font-bold">SweepPick CMS</span>
         </Link>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close menu"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground lg:hidden"
+        >
+          <X className="h-5 w-5" />
+        </button>
       </div>
 
-      <nav className="flex gap-1 overflow-x-auto p-3 lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-x-visible lg:overflow-y-auto">
+      <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-3">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = item.exact
@@ -58,6 +89,7 @@ export function AdminSidebar({ userEmail }: { userEmail: string }) {
             <Link
               key={item.href}
               href={item.href}
+              onClick={onClose}
               className={cn(
                 "flex shrink-0 items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors",
                 active
@@ -72,9 +104,17 @@ export function AdminSidebar({ userEmail }: { userEmail: string }) {
         })}
       </nav>
 
-      <div className="hidden border-t border-border p-4 lg:block">
+      <div className="border-t border-border p-4">
         <p className="truncate text-xs text-muted-foreground">{userEmail}</p>
-        <div className="mt-3 flex items-center justify-end gap-2">
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <Link
+            href="/"
+            target="_blank"
+            className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+          >
+            <span>View Site</span>
+            <ExternalLink className="h-3 w-3" />
+          </Link>
           <button
             type="button"
             onClick={handleLogout}
@@ -88,4 +128,3 @@ export function AdminSidebar({ userEmail }: { userEmail: string }) {
     </aside>
   );
 }
-

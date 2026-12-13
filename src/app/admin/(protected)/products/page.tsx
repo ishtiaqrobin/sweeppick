@@ -6,6 +6,13 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label, Textarea } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { DOCK_FUNCTIONS, FLOOR_TYPES, MOP_TYPES, NAVIGATION_TYPES } from "@/lib/constants";
 
 interface ManualProductRow {
@@ -18,8 +25,8 @@ interface ManualProductRow {
   bestFor: string | null;
 }
 
-const selectClass =
-  "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+/** Radix Select forbids value=""; sentinel for "no selection" (maps back to ""). */
+const NONE_VALUE = "__none__";
 
 function numOrNull(value: string): number | null {
   const trimmed = value.trim();
@@ -66,8 +73,12 @@ export default function AdminManualProductsPage() {
   const [floorTypes, setFloorTypes] = React.useState<string[]>([]);
   const [saving, setSaving] = React.useState(false);
 
-  const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+  const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm((prev) => ({ ...prev, [key]: e.target.value }));
+
+  const setSelectValue =
+    (key: "navigationType" | "mopType") => (value: string) =>
+      setForm((prev) => ({ ...prev, [key]: value === NONE_VALUE ? "" : value }));
 
   const toggle = (
     list: string[],
@@ -203,12 +214,20 @@ export default function AdminManualProductsPage() {
               </div>
               <div className="space-y-1.5">
                 <Label>Navigation</Label>
-                <select value={form.navigationType} onChange={set("navigationType")} className={selectClass}>
-                  <option value="">— select —</option>
-                  {NAVIGATION_TYPES.map((n) => (
-                    <option key={n} value={n}>{n}</option>
-                  ))}
-                </select>
+                <Select
+                  value={form.navigationType || NONE_VALUE}
+                  onValueChange={setSelectValue("navigationType")}
+                >
+                  <SelectTrigger aria-label="Navigation">
+                    <SelectValue placeholder="— select —" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NONE_VALUE}>— select —</SelectItem>
+                    {NAVIGATION_TYPES.map((n) => (
+                      <SelectItem key={n} value={n}>{n}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-1.5">
                 <Label>Obstacle Avoidance</Label>
@@ -216,12 +235,20 @@ export default function AdminManualProductsPage() {
               </div>
               <div className="space-y-1.5">
                 <Label>Mop Type</Label>
-                <select value={form.mopType} onChange={set("mopType")} className={selectClass}>
-                  <option value="">— select —</option>
-                  {MOP_TYPES.map((m) => (
-                    <option key={m} value={m}>{m}</option>
-                  ))}
-                </select>
+                <Select
+                  value={form.mopType || NONE_VALUE}
+                  onValueChange={setSelectValue("mopType")}
+                >
+                  <SelectTrigger aria-label="Mop Type">
+                    <SelectValue placeholder="— select —" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NONE_VALUE}>— select —</SelectItem>
+                    {MOP_TYPES.map((m) => (
+                      <SelectItem key={m} value={m}>{m}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 

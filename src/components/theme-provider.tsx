@@ -17,17 +17,24 @@ import * as React from "react";
  *  - reads the stored preference in a layout effect (before paint)
  *  - toggles the `dark` class on <html>
  *  - persists to localStorage
+ *
+ * The preference is "light" | "dark" | "system". `resolvedTheme` is the
+ * concrete "light" | "dark" actually applied; when the preference is
+ * "system" it follows `prefers-color-scheme` and updates live if the OS
+ * setting changes.
  */
 
-type Theme = "light" | "dark";
+type Theme = "light" | "dark" | "system";
+type ResolvedTheme = "light" | "dark";
 
 interface ThemeContextValue {
   theme: Theme;
-  resolvedTheme: Theme;
+  resolvedTheme: ResolvedTheme;
   setTheme: (theme: Theme) => void;
 }
 
 const STORAGE_KEY = "theme";
+const DARK_QUERY = "(prefers-color-scheme: dark)";
 
 const ThemeContext = React.createContext<ThemeContextValue | null>(null);
 
@@ -35,14 +42,30 @@ function readStoredTheme(fallback: Theme): Theme {
   if (typeof window === "undefined") return fallback;
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (stored === "light" || stored === "dark") return stored;
+    if (stored === "light" || stored === "dark" || stored === "system") {
+      return stored;
+    }
   } catch {
     // localStorage can throw in private mode / blocked-cookie contexts.
   }
   return fallback;
 }
 
-function applyThemeClass(theme: Theme) {
+function subscribeToSystemTheme(onChange: () => void): () => void {
+  const media = window.matchMedia(DARK_QUERY);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+function systemThemeSnapshot(): ResolvedTheme {
+  return window.matchMedia(DARK_QUERY).matches ? "dark" : "light";
+}
+
+function systemThemeServerSnapshot(): ResolvedTheme {
+  return "light";
+}
+
+function applyThemeClass(theme: ResolvedTheme) {
   const root = document.documentElement;
   root.classList.remove("light", "dark");
   root.classList.add(theme);
@@ -51,7 +74,7 @@ function applyThemeClass(theme: Theme) {
 
 export function ThemeProvider({
   children,
-  defaultTheme = "light",
+  defaultTheme = "system",
 }: {
   children: React.ReactNode;
   defaultTheme?: Theme;
@@ -61,11 +84,19 @@ export function ThemeProvider({
   const [theme, setThemeState] = React.useState<Theme>(() =>
     readStoredTheme(defaultTheme)
   );
+  // Live OS preference; updates automatically when it changes, which is
+  // what makes "system" track the OS in real time.
+  const systemTheme = React.useSyncExternalStore(
+    subscribeToSystemTheme,
+    systemThemeSnapshot,
+    systemThemeServerSnapshot
+  );
+  const resolvedTheme: ResolvedTheme = theme === "system" ? systemTheme : theme;
 
   // Apply the class before paint. This only touches the DOM — no state update.
   React.useLayoutEffect(() => {
-    applyThemeClass(theme);
-  }, [theme]);
+    applyThemeClass(resolvedTheme);
+  }, [resolvedTheme]);
 
   const setTheme = React.useCallback((next: Theme) => {
     setThemeState(next);
@@ -77,8 +108,8 @@ export function ThemeProvider({
   }, []);
 
   const value = React.useMemo<ThemeContextValue>(
-    () => ({ theme, resolvedTheme: theme, setTheme }),
-    [theme, setTheme]
+    () => ({ theme, resolvedTheme, setTheme }),
+    [theme, resolvedTheme, setTheme]
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
@@ -91,4 +122,3 @@ export function useTheme(): ThemeContextValue {
   }
   return context;
 }
-

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Toaster } from "sonner";
+import { AdminToaster } from "@/components/admin/admin-toaster";
 
 export const metadata: Metadata = {
   title: {
@@ -20,7 +20,7 @@ export default function AdminRootLayout({
   return (
     <>
       {children}
-      <Toaster richColors position="top-right" />
+      <AdminToaster />
     </>
   );
 }

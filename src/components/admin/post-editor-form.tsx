@@ -8,6 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   MOP_TYPES,
   NAVIGATION_TYPES,
   POST_STATUSES,
@@ -22,6 +29,9 @@ import type { SchemaProductItem } from "@/lib/schema-jsonld";
 import { normalizePostSlug } from "@/lib/slug";
 import { SerpPreview } from "./serp-preview";
 import { TipTapHtmlEditor } from "./tiptap-editor";
+
+/** Radix Select forbids value=""; sentinel for "no selection" (maps to null). */
+const NONE_VALUE = "__none__";
 
 export interface PostEditorInitialData {
   id?: number;
@@ -277,24 +287,27 @@ export function PostEditorForm({
 
                 <div className="space-y-1.5">
                   <Label htmlFor="post-type">Article Archetype (Route Silo)</Label>
-                  <select
-                    id="post-type"
+                  <Select
                     value={postType}
-                    onChange={(e) => {
-                      const nextType = e.target.value as PostType;
+                    onValueChange={(value) => {
+                      const nextType = value as PostType;
                       setPostType(nextType);
                       if (!slugTouched && title) {
                         setSlug(normalizePostSlug(title, nextType));
                       }
                     }}
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
                   >
-                    {POST_TYPES.map((pt) => (
-                      <option key={pt} value={pt}>
-                        {POST_TYPE_LABELS[pt]} (/{routePrefixForPostType(pt)}/)
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger id="post-type">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {POST_TYPES.map((pt) => (
+                        <SelectItem key={pt} value={pt}>
+                          {POST_TYPE_LABELS[pt]} (/{routePrefixForPostType(pt)}/)
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 
@@ -472,44 +485,57 @@ export function PostEditorForm({
                         )
                       }
                     />
-                    <select
-                      aria-label="Navigation type"
-                      value={prod.navigationType || ""}
-                      onChange={(e) =>
+                    <Select
+                      value={prod.navigationType || NONE_VALUE}
+                      onValueChange={(value) =>
                         setProducts((prev) =>
                           prev.map((item, i) =>
-                            i === idx ? { ...item, navigationType: e.target.value || null } : item
+                            i === idx
+                              ? {
+                                  ...item,
+                                  navigationType: value === NONE_VALUE ? null : value,
+                                }
+                              : item
                           )
                         )
                       }
-                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
                     >
-                      <option value="">Navigation…</option>
-                      {NAVIGATION_TYPES.map((n) => (
-                        <option key={n} value={n}>
-                          {n}
-                        </option>
-                      ))}
-                    </select>
-                    <select
-                      aria-label="Mop type"
-                      value={prod.mopType || ""}
-                      onChange={(e) =>
+                      <SelectTrigger aria-label="Navigation type">
+                        <SelectValue placeholder="Navigation…" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={NONE_VALUE}>Navigation…</SelectItem>
+                        {NAVIGATION_TYPES.map((n) => (
+                          <SelectItem key={n} value={n}>
+                            {n}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Select
+                      value={prod.mopType || NONE_VALUE}
+                      onValueChange={(value) =>
                         setProducts((prev) =>
                           prev.map((item, i) =>
-                            i === idx ? { ...item, mopType: e.target.value || null } : item
+                            i === idx
+                              ? { ...item, mopType: value === NONE_VALUE ? null : value }
+                              : item
                           )
                         )
                       }
-                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
                     >
-                      <option value="">Mop type…</option>
-                      {MOP_TYPES.map((m) => (
-                        <option key={m} value={m}>
-                          {m}
-                        </option>
-                      ))}
-                    </select>
+                      <SelectTrigger aria-label="Mop type">
+                        <SelectValue placeholder="Mop type…" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={NONE_VALUE}>Mop type…</SelectItem>
+                        {MOP_TYPES.map((m) => (
+                          <SelectItem key={m} value={m}>
+                            {m}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <Input
                       type="number"
                       placeholder="Battery (minutes)"
@@ -687,18 +713,21 @@ export function PostEditorForm({
             <CardContent className="space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="post-status">Status</Label>
-                <select
-                  id="post-status"
+                <Select
                   value={status}
-                  onChange={(e) => setStatus(e.target.value as PostStatus)}
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  onValueChange={(value) => setStatus(value as PostStatus)}
                 >
-                  {POST_STATUSES.map((st) => (
-                    <option key={st} value={st}>
-                      {st.toUpperCase()}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger id="post-status">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {POST_STATUSES.map((st) => (
+                      <SelectItem key={st} value={st}>
+                        {st.toUpperCase()}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="space-y-1.5">

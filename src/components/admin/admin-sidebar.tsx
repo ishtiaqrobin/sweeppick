@@ -5,7 +5,6 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowLeftRight,
   RobotVacuum,
-  ExternalLink,
   FileText,
   FolderTree,
   Image as ImageIcon,
@@ -15,7 +14,6 @@ import {
   Settings,
   ShieldAlert,
 } from "lucide-react";
-import { ThemeToggle } from "@/components/public/theme-toggle";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
@@ -40,18 +38,17 @@ export function AdminSidebar({ userEmail }: { userEmail: string }) {
   }
 
   return (
-    <aside className="flex w-full flex-col border-b border-border bg-card lg:min-h-screen lg:w-64 lg:shrink-0 lg:border-r lg:border-b-0">
-      <div className="flex h-16 items-center justify-between border-b border-border px-5">
+    <aside className="flex w-full flex-col border-b border-border bg-card lg:fixed lg:inset-y-0 lg:left-0 lg:z-50 lg:w-64 lg:border-r lg:border-b-0">
+      <div className="flex h-16 shrink-0 items-center border-b border-border px-5">
         <Link href="/admin" className="flex items-center gap-2">
           <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
             <RobotVacuum className="h-4 w-4" />
           </span>
           <span className="font-serif text-lg font-bold">SweepPick CMS</span>
         </Link>
-        <ThemeToggle />
       </div>
 
-      <nav className="flex gap-1 overflow-x-auto p-3 lg:flex-1 lg:flex-col">
+      <nav className="flex gap-1 overflow-x-auto p-3 lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-x-visible lg:overflow-y-auto">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = item.exact
@@ -77,15 +74,7 @@ export function AdminSidebar({ userEmail }: { userEmail: string }) {
 
       <div className="hidden border-t border-border p-4 lg:block">
         <p className="truncate text-xs text-muted-foreground">{userEmail}</p>
-        <div className="mt-3 flex items-center justify-between gap-2">
-          <Link
-            href="/"
-            target="_blank"
-            className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-          >
-            <span>View Site</span>
-            <ExternalLink className="h-3 w-3" />
-          </Link>
+        <div className="mt-3 flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={handleLogout}

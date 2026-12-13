@@ -57,7 +57,7 @@ export default function RootLayout({
       className={`${newsreader.variable} ${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
-        <ThemeProvider defaultTheme="light">{children}</ThemeProvider>
+        <ThemeProvider defaultTheme="system">{children}</ThemeProvider>
         {/* GA4 is env-driven only: set NEXT_PUBLIC_GA_MEASUREMENT_ID in
             Cloudflare vars to enable. No measurement ID lives in the repo. */}
         {process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ? (

@@ -1,13 +1,36 @@
 "use client";
 
 import * as React from "react";
-import { Download, KeyRound, RefreshCw, Save, Trash2 } from "lucide-react";
+import { Download, KeyRound, RefreshCw, Save, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useConfirmDialog } from "@/components/admin/confirm-dialog";
+
+interface BackupPreview {
+  posts: number;
+  categories: number;
+  products: number;
+  mediaRefs: number;
+  redirects: number;
+  postCategoryLinks: number;
+  hasSettings: boolean;
+  amazonTags: { us: string; uk: string; ca: string } | null;
+  exportedAt: string | null;
+}
+
+interface RestoreResult {
+  categoriesUpserted: number;
+  productsUpserted: number;
+  postsInserted: number;
+  postsUpdated: number;
+  mediaRefsInserted: number;
+  redirectsUpserted: number;
+  linksMerged: number;
+  settingsApplied: boolean;
+}
 
 interface ApiKeyItem {
   id: number;
@@ -38,6 +61,11 @@ export function SettingsManager({
   const [createdRawKey, setCreatedRawKey] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
   const [loading, setLoading] = React.useState(true);
+  const [restoreFileName, setRestoreFileName] = React.useState<string | null>(null);
+  const [restorePreview, setRestorePreview] = React.useState<BackupPreview | null>(null);
+  const [restorePayload, setRestorePayload] = React.useState<string | null>(null);
+  const [restoreResult, setRestoreResult] = React.useState<RestoreResult | null>(null);
+  const [restoring, setRestoring] = React.useState(false);
   const [confirm, confirmDialog] = useConfirmDialog();
 
   const loadData = React.useCallback(async () => {
@@ -138,6 +166,106 @@ export function SettingsManager({
         }
         toast.success("API key revoked.");
         await loadData();
+      },
+    });
+  }
+
+  async function handleRestoreFile(file: File | undefined) {
+    setRestoreResult(null);
+    setRestorePreview(null);
+    setRestorePayload(null);
+    setRestoreFileName(file?.name ?? null);
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("Backup file too large (max 10 MB).");
+      return;
+    }
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as {
+        exportedAt?: string;
+        data?: Record<string, unknown>;
+      };
+      const data = parsed.data;
+      if (!data || typeof data !== "object") {
+        toast.error("Not a SweepPick backup file (missing data section).");
+        return;
+      }
+      const count = (key: string) => (Array.isArray(data[key]) ? data[key].length : 0);
+      const settings = Array.isArray(data.siteSettings)
+        ? (data.siteSettings[0] as Record<string, string> | undefined)
+        : undefined;
+      setRestorePreview({
+        posts: count("posts"),
+        categories: count("categories"),
+        products: count("manualProducts"),
+        mediaRefs: count("media"),
+        redirects: count("redirects"),
+        postCategoryLinks: count("postCategories"),
+        hasSettings: Boolean(settings),
+        amazonTags: settings
+          ? {
+              us: settings.amazonTagUs ?? "",
+              uk: settings.amazonTagUk ?? "",
+              ca: settings.amazonTagCa ?? "",
+            }
+          : null,
+        exportedAt: parsed.exportedAt ?? null,
+      });
+      setRestorePayload(text);
+    } catch {
+      toast.error("Backup file is not valid JSON.");
+    }
+  }
+
+  function handleRestore() {
+    if (!restorePreview || !restorePayload) return;
+    const p = restorePreview;
+    void confirm({
+      title: `Merge-restore backup${restoreFileName ? ` "${restoreFileName}"` : ""}?`,
+      description: (
+        <>
+          Merge only — nothing is deleted. Upserts {p.posts} posts, {p.categories}{" "}
+          categories, {p.products} products, {p.mediaRefs} media references,{" "}
+          {p.redirects} redirects and {p.postCategoryLinks} post-category links
+          (existing items with the same slug/ASIN are overwritten).
+          {p.hasSettings && p.amazonTags ? (
+            <>
+              {" "}
+              Site settings will also be overwritten, including Amazon tags (US:{" "}
+              {p.amazonTags.us || "—"}, UK: {p.amazonTags.uk || "—"}, CA:{" "}
+              {p.amazonTags.ca || "—"}).
+            </>
+          ) : null}{" "}
+          API keys and secrets are never restored.
+        </>
+      ),
+      confirmLabel: "Merge restore",
+      destructive: false,
+      onConfirm: async () => {
+        setRestoring(true);
+        try {
+          const res = await fetch("/api/admin/backup/restore", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: restorePayload,
+          });
+          const data = (await res.json()) as {
+            result?: RestoreResult;
+            error?: { message?: string };
+          };
+          if (!res.ok || !data.result) {
+            toast.error(data.error?.message || "Restore failed.");
+            return;
+          }
+          setRestoreResult(data.result);
+          toast.success(
+            `Restore complete: ${data.result.postsInserted} posts added, ${data.result.postsUpdated} updated.`
+          );
+          await loadData();
+        } finally {
+          setRestoring(false);
+        }
       },
     });
   }
@@ -336,6 +464,77 @@ export function SettingsManager({
               </div>
             ))}
           </div>
+        </CardContent>
+      </Card>
+
+      {/* Backup restore (merge-only) */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="font-serif text-xl">Backup Restore (Merge)</CardTitle>
+          <CardDescription>
+            Restore a downloaded JSON backup by merging: posts, categories,
+            products, media references, redirects and settings are upserted by
+            slug/ASIN. Nothing is deleted; API keys and secrets never restore.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-secondary px-3 py-2 text-xs font-medium text-secondary-foreground hover:opacity-90">
+              <Upload className="h-3.5 w-3.5" />
+              <span>{restoreFileName ?? "Choose backup JSON…"}</span>
+              <input
+                type="file"
+                accept="application/json,.json"
+                className="hidden"
+                onChange={(e) => void handleRestoreFile(e.target.files?.[0])}
+              />
+            </label>
+            <Button
+              type="button"
+              disabled={!restorePreview || restoring}
+              onClick={handleRestore}
+            >
+              <Upload className="h-4 w-4" />
+              <span>{restoring ? "Restoring…" : "Merge Restore"}</span>
+            </Button>
+          </div>
+
+          {restorePreview && (
+            <div className="rounded-lg border border-border bg-background p-3 text-sm">
+              <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                Preview{restorePreview.exportedAt ? ` — exported ${restorePreview.exportedAt}` : ""}
+              </p>
+              <ul className="grid gap-1 sm:grid-cols-2">
+                <li>Posts: <span className="font-mono font-bold tabular-nums">{restorePreview.posts}</span></li>
+                <li>Categories: <span className="font-mono font-bold tabular-nums">{restorePreview.categories}</span></li>
+                <li>Products: <span className="font-mono font-bold tabular-nums">{restorePreview.products}</span></li>
+                <li>Media references: <span className="font-mono font-bold tabular-nums">{restorePreview.mediaRefs}</span></li>
+                <li>Redirects: <span className="font-mono font-bold tabular-nums">{restorePreview.redirects}</span></li>
+                <li>Post-category links: <span className="font-mono font-bold tabular-nums">{restorePreview.postCategoryLinks}</span></li>
+                <li>
+                  Settings:{" "}
+                  {restorePreview.hasSettings && restorePreview.amazonTags
+                    ? `yes (Amazon tags US ${restorePreview.amazonTags.us || "—"} / UK ${restorePreview.amazonTags.uk || "—"} / CA ${restorePreview.amazonTags.ca || "—"})`
+                    : "none"}
+                </li>
+                <li>Mode: Merge (upsert, never delete)</li>
+              </ul>
+            </div>
+          )}
+
+          {restoreResult && (
+            <div className="rounded-lg border border-primary bg-accent p-3 text-sm text-accent-foreground">
+              <p className="font-bold">Restore complete</p>
+              <p>
+                Posts {restoreResult.postsInserted} added / {restoreResult.postsUpdated}{" "}
+                updated · Categories {restoreResult.categoriesUpserted} · Products{" "}
+                {restoreResult.productsUpserted} · Media references{" "}
+                {restoreResult.mediaRefsInserted} added · Redirects{" "}
+                {restoreResult.redirectsUpserted} · Links {restoreResult.linksMerged} ·
+                Settings {restoreResult.settingsApplied ? "applied" : "not in backup"}.
+              </p>
+            </div>
+          )}
         </CardContent>
       </Card>
       {confirmDialog}

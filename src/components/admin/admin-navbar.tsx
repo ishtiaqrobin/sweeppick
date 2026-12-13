@@ -8,6 +8,7 @@ import { ThemeToggle } from "@/components/public/theme-toggle";
 const SECTION_TITLES: Array<{ prefix: string; title: string; exact?: boolean }> = [
   { prefix: "/admin", title: "Dashboard", exact: true },
   { prefix: "/admin/posts", title: "Posts" },
+  { prefix: "/admin/calendar", title: "Content Calendar" },
   { prefix: "/admin/products", title: "Manual Products" },
   { prefix: "/admin/categories", title: "Categories" },
   { prefix: "/admin/media", title: "R2 Media" },

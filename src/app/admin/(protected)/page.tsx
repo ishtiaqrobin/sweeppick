@@ -5,10 +5,11 @@ import { ArrowRight, Plus, ShieldAlert, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getDb } from "@/db";
+import { getCloudflareEnv, getDb } from "@/db";
 import { getOrCreateSiteSettings } from "@/db/queries/settings";
 import { clickEvents, posts } from "@/db/schema";
 import { getClickAnalytics, getDashboardHealth } from "@/lib/admin-insights";
+import { getGoogleStats, GOOGLE_SETUP_STEPS, type GoogleStats } from "@/lib/google-stats";
 import { buildPostPath } from "@/lib/routes";
 import { currentUnixSeconds, unixSecondsDaysAgo } from "@/lib/utils";
 
@@ -541,6 +542,175 @@ function RecentClicksFallback() {
   );
 }
 
+function GoogleStatCard({
+  title,
+  stats,
+  children,
+}: {
+  title: string;
+  stats: Array<{ label: string; value: string }>;
+  children: React.ReactNode;
+}) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="font-serif text-lg">{title}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="grid grid-cols-3 gap-3">
+          {stats.map((s) => (
+            <div key={s.label}>
+              <p className="font-mono text-2xl font-bold tabular-nums">{s.value}</p>
+              <p className="text-xs text-muted-foreground">{s.label}</p>
+            </div>
+          ))}
+        </div>
+        {children}
+      </CardContent>
+    </Card>
+  );
+}
+
+function GoogleStatsShell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="space-y-4">
+      <h2 className="font-serif text-xl font-bold">
+        Google Analytics & Search Console{" "}
+        <span className="text-sm font-normal text-muted-foreground">(last 28 days)</span>
+      </h2>
+      {children}
+    </div>
+  );
+}
+
+function GoogleStatsFallback() {
+  return (
+    <GoogleStatsShell>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <GoogleStatCard
+          title="GA4 Traffic"
+          stats={[
+            { label: "Sessions", value: "0" },
+            { label: "Users", value: "0" },
+            { label: "Pageviews", value: "0" },
+          ]}
+        >
+          <AnalyticsListSkeleton label="Loading top pages" />
+        </GoogleStatCard>
+        <GoogleStatCard
+          title="Search Console"
+          stats={[
+            { label: "Clicks", value: "0" },
+            { label: "Impressions", value: "0" },
+            { label: "Avg. position", value: "0" },
+          ]}
+        >
+          <AnalyticsListSkeleton label="Loading top queries" />
+        </GoogleStatCard>
+      </div>
+    </GoogleStatsShell>
+  );
+}
+
+async function GoogleStatsSection() {
+  let stats: GoogleStats;
+  try {
+    const [db, env] = await Promise.all([getDb(), getCloudflareEnv()]);
+    stats = await getGoogleStats(db, env);
+  } catch (error) {
+    stats = {
+      connected: false,
+      error: error instanceof Error ? error.message : "Google stats request failed.",
+      fetchedAt: null,
+      ga: null,
+      gsc: null,
+    };
+  }
+
+  if (!stats.connected) {
+    return (
+      <GoogleStatsShell>
+        <Card>
+          <CardHeader>
+            <CardTitle className="font-serif text-lg">Not connected</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            {stats.error && <p className="text-muted-foreground">{stats.error}</p>}
+            <ol className="list-decimal space-y-1.5 pl-5 text-muted-foreground">
+              {GOOGLE_SETUP_STEPS.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+          </CardContent>
+        </Card>
+      </GoogleStatsShell>
+    );
+  }
+
+  return (
+    <GoogleStatsShell>
+      {stats.error && <p className="text-sm text-amber-600 dark:text-amber-400">{stats.error}</p>}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <GoogleStatCard
+          title="GA4 Traffic"
+          stats={[
+            { label: "Sessions", value: String(stats.ga?.sessions ?? 0) },
+            { label: "Users", value: String(stats.ga?.users ?? 0) },
+            { label: "Pageviews", value: String(stats.ga?.pageviews ?? 0) },
+          ]}
+        >
+          {stats.ga && stats.ga.topPages.length > 0 ? (
+            <div className="divide-y divide-border text-sm">
+              {stats.ga.topPages.map((row) => (
+                <div key={row.path} className="flex items-center justify-between gap-3 py-2">
+                  <span className="min-w-0 truncate font-mono text-xs">{row.path}</span>
+                  <span className="font-mono font-bold tabular-nums">{row.pageviews}</span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">No pageviews in this range.</p>
+          )}
+        </GoogleStatCard>
+        <GoogleStatCard
+          title="Search Console"
+          stats={[
+            { label: "Clicks", value: String(stats.gsc?.clicks ?? 0) },
+            { label: "Impressions", value: String(stats.gsc?.impressions ?? 0) },
+            {
+              label: "Avg. position",
+              value: stats.gsc ? stats.gsc.position.toFixed(1) : "0",
+            },
+          ]}
+        >
+          {stats.gsc && stats.gsc.topQueries.length > 0 ? (
+            <div className="divide-y divide-border text-sm">
+              {stats.gsc.topQueries.map((row) => (
+                <div key={row.query} className="flex items-center justify-between gap-3 py-2">
+                  <span className="min-w-0 truncate font-medium">{row.query}</span>
+                  <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                    {row.clicks} clicks · {row.impressions} imp.
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">No search queries in this range.</p>
+          )}
+          {stats.gsc && (
+            <p className="text-xs text-muted-foreground">
+              CTR {(stats.gsc.ctr * 100).toFixed(1)}%
+              {stats.fetchedAt
+                ? ` · updated ${new Date(stats.fetchedAt * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })} (cached ~6h)`
+                : ""}
+            </p>
+          )}
+        </GoogleStatCard>
+      </div>
+    </GoogleStatsShell>
+  );
+}
+
 export default async function AdminDashboardPage({
   searchParams,
 }: {
@@ -652,6 +822,11 @@ export default async function AdminDashboardPage({
           </Suspense>
         </div>
       </div>
+
+      {/* GA4 + Search Console (service account; setup card until connected) */}
+      <Suspense fallback={<GoogleStatsFallback />}>
+        <GoogleStatsSection />
+      </Suspense>
 
       {/* Recent Posts & Outbound Clicks */}
       <div className="grid gap-6 lg:grid-cols-2">

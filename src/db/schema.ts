@@ -298,6 +298,30 @@ export const notFoundLog = sqliteTable(
   (table) => [index("idx_not_found_hits").on(table.hitCount, table.lastSeen)]
 );
 
+/**
+ * Lightweight post revisions (migration 0002): snapshot of the PREVIOUS
+ * version taken before every update, pruned to the last 10 per post.
+ */
+export const postRevisions = sqliteTable(
+  "post_revisions",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    postId: integer("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    slug: text("slug").notNull(),
+    excerpt: text("excerpt"),
+    contentHtml: text("content_html").notNull(),
+    status: text("status", {
+      enum: ["draft", "scheduled", "published", "archived"],
+    }).notNull(),
+    wordCount: integer("word_count").notNull().default(0),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [index("idx_post_revisions_post").on(table.postId, table.createdAt)]
+);
+
 /** Small key/value store for admin status (e.g. last IndexNow ping). */
 export const siteMeta = sqliteTable("site_meta", {
   key: text("key").primaryKey(),
@@ -316,4 +340,5 @@ export type AdminUserRecord = typeof adminUsers.$inferSelect;
 export type SessionRecord = typeof sessions.$inferSelect;
 export type ApiKeyRecord = typeof apiKeys.$inferSelect;
 export type TagChangeLogRecord = typeof tagChangeLog.$inferSelect;
+export type PostRevisionRecord = typeof postRevisions.$inferSelect;
 

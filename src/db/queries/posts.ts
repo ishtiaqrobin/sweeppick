@@ -3,9 +3,11 @@ import type { AppDatabase } from "@/db";
 import {
   categories,
   postCategories,
+  postRevisions,
   posts,
   redirects,
   type PostRecord,
+  type PostRevisionRecord,
 } from "@/db/schema";
 import type { PostStatus, PostType, RoutePrefix } from "@/lib/constants";
 import { processPostHtml, type FaqItem } from "@/lib/post-processor";
@@ -223,6 +225,77 @@ export async function createProcessedPost(
   return created;
 }
 
+export const MAX_POST_REVISIONS = 10;
+
+/**
+ * Snapshot the current version of a post into post_revisions and prune to
+ * the last MAX_POST_REVISIONS. Guarded: if migration 0002 has not been
+ * applied yet, updates must keep working (history just stays empty).
+ */
+export async function snapshotPostRevision(
+  db: AppDatabase,
+  current: PostRecord,
+  nowSec: number = Math.floor(Date.now() / 1000)
+): Promise<void> {
+  try {
+    await db.insert(postRevisions).values({
+      postId: current.id,
+      title: current.title,
+      slug: current.slug,
+      excerpt: current.excerpt,
+      contentHtml: current.contentHtml,
+      status: current.status,
+      wordCount: current.wordCount,
+      createdAt: nowSec,
+    });
+    await db.run(sql`
+      DELETE FROM post_revisions
+      WHERE post_id = ${current.id}
+        AND id NOT IN (
+          SELECT id FROM post_revisions
+          WHERE post_id = ${current.id}
+          ORDER BY created_at DESC, id DESC
+          LIMIT ${MAX_POST_REVISIONS}
+        )
+    `);
+  } catch {
+    // post_revisions missing pre-migration — never block a post update.
+  }
+}
+
+export async function listPostRevisions(
+  db: AppDatabase,
+  postId: number
+): Promise<Array<Omit<PostRevisionRecord, "contentHtml">>> {
+  return db
+    .select({
+      id: postRevisions.id,
+      postId: postRevisions.postId,
+      title: postRevisions.title,
+      slug: postRevisions.slug,
+      excerpt: postRevisions.excerpt,
+      status: postRevisions.status,
+      wordCount: postRevisions.wordCount,
+      createdAt: postRevisions.createdAt,
+    })
+    .from(postRevisions)
+    .where(eq(postRevisions.postId, postId))
+    .orderBy(desc(postRevisions.createdAt), desc(postRevisions.id))
+    .limit(MAX_POST_REVISIONS);
+}
+
+export async function getPostRevision(
+  db: AppDatabase,
+  postId: number,
+  revisionId: number
+): Promise<PostRevisionRecord | undefined> {
+  return db
+    .select()
+    .from(postRevisions)
+    .where(and(eq(postRevisions.id, revisionId), eq(postRevisions.postId, postId)))
+    .get();
+}
+
 export async function updateProcessedPost(
   db: AppDatabase,
   postId: number,
@@ -231,6 +304,12 @@ export async function updateProcessedPost(
 ): Promise<PostRecord | null> {
   const current = await db.select().from(posts).where(eq(posts.id, postId)).get();
   if (!current) return null;
+
+  // Revision history: snapshot the PREVIOUS version before overwriting.
+  // Covers admin editor, writer API and calendar reschedule (all funnel
+  // through this function). Restore also goes through here, so restoring
+  // snapshots the pre-restore version first.
+  await snapshotPostRevision(db, current, nowSec);
 
   const nextPostType = patch.postType ?? current.postType;
   const nextRoutePrefix = routePrefixForPostType(nextPostType);

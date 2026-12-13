@@ -1,4 +1,4 @@
-import { desc, eq, like, and, or } from "drizzle-orm";
+import { desc, eq, like, and, or, gte, lte } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { createProcessedPost } from "@/db/queries/posts";
@@ -31,8 +31,25 @@ export async function GET(request: Request) {
       )!
     );
   }
+  // Content calendar: ?from=<unix>&to=<unix> returns posts dated in range
+  // plus all drafts (unscheduled list), bounded at 500 rows.
+  const fromParam = Number(searchParams.get("from"));
+  const toParam = Number(searchParams.get("to"));
+  const calendarRange =
+    Number.isInteger(fromParam) && fromParam > 0 && Number.isInteger(toParam) && toParam > fromParam;
+  if (calendarRange) {
+    conditions.push(
+      or(
+        and(gte(posts.publishedAt, fromParam), lte(posts.publishedAt, toParam)),
+        eq(posts.status, "draft")
+      )!
+    );
+  }
+
   const limitParam = Number(searchParams.get("limit"));
-  const limit = Number.isInteger(limitParam) && limitParam > 0 ? Math.min(limitParam, 200) : 200;
+  const maxLimit = calendarRange ? 500 : 200;
+  const limit =
+    Number.isInteger(limitParam) && limitParam > 0 ? Math.min(limitParam, maxLimit) : maxLimit;
 
   const rows = await auth.db
     .select({

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowLeftRight,
+  CalendarDays,
   RobotVacuum,
   ExternalLink,
   FileText,
@@ -21,6 +22,7 @@ import { cn } from "@/lib/utils";
 const NAV_ITEMS = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { href: "/admin/posts", label: "Posts", icon: FileText },
+  { href: "/admin/calendar", label: "Content Calendar", icon: CalendarDays },
   { href: "/admin/products", label: "Manual Products", icon: Package },
   { href: "/admin/categories", label: "Categories", icon: FolderTree },
   { href: "/admin/media", label: "R2 Media", icon: ImageIcon },

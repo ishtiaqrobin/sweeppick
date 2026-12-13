@@ -17,6 +17,10 @@ export interface AppCloudflareBindings {
   CREATORS_API_ENABLED?: string;
   CREATORS_CLIENT_ID?: string;
   CREATORS_CLIENT_SECRET?: string;
+  /** Service-account JSON key for GA4/GSC dashboard stats (Worker secret). */
+  GOOGLE_SERVICE_ACCOUNT_JSON?: string;
+  GA4_PROPERTY_ID?: string;
+  GSC_SITE_URL?: string;
 }
 
 export function createDb(d1: D1Database): AppDatabase {

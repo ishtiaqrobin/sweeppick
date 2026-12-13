@@ -41,7 +41,9 @@ import type { SchemaProductItem } from "@/lib/schema-jsonld";
 import { normalizePostSlug } from "@/lib/slug";
 import { prepareImageForUpload } from "@/lib/image-client";
 import { buildSeoChecklist } from "@/lib/seo-checklist";
+import { analyzeReadability } from "@/lib/readability";
 import { ImageInsertDialog } from "./editor-dialogs";
+import { PostHistoryPanel } from "./post-history-panel";
 import { SerpPreview } from "./serp-preview";
 import { TipTapHtmlEditor } from "./tiptap-editor";
 
@@ -1054,6 +1056,27 @@ export function PostEditorForm({
                   ))}
                 </ul>
               </div>
+
+              <div className="rounded-lg border border-border bg-background p-3">
+                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                  Readability Hints
+                </p>
+                <ul className="space-y-1.5">
+                  {analyzeReadability(contentHtml).hints.map((check) => (
+                    <li key={check.id} className="flex items-start gap-2 text-sm" title={check.pass ? undefined : check.hint}>
+                      {check.pass ? (
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-600 dark:text-green-400" />
+                      ) : (
+                        <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                      )}
+                      <span className={check.pass ? "" : "text-muted-foreground"}>
+                        {check.label}
+                        {!check.pass && <span className="block text-xs">{check.hint}</span>}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </CardContent>
           </Card>
 
@@ -1112,6 +1135,8 @@ export function PostEditorForm({
               </div>
             </CardContent>
           </Card>
+
+          {isEdit && initialData?.id ? <PostHistoryPanel postId={initialData.id} /> : null}
         </div>
       </div>
 

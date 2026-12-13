@@ -89,6 +89,10 @@ export const createPostInputSchema = z.object({
   contentHtml: z.string().min(10),
   excerpt: z.string().max(600).optional().nullable(),
   categories: z.array(z.string().min(1).max(100)).optional().default([]),
+  // Admin editor submits exact category IDs (names are not unique — e.g.
+  // duplicate "Guides"). No .default(): update schema is .partial() and a
+  // default would wipe category links on PATCHes that omit it.
+  categoryIds: z.array(z.number().int().positive()).max(50).optional(),
   featuredImageUrl: httpUrlSchema.optional().nullable(),
   featuredImageAlt: z.string().max(250).optional().nullable(),
   youtubeVideoId: z

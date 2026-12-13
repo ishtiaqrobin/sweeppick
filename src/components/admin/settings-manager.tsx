@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label, Textarea } from "@/components/ui/input";
+import { useConfirmDialog } from "@/components/admin/confirm-dialog";
 
 interface ApiKeyItem {
   id: number;
@@ -35,6 +36,7 @@ export function SettingsManager({
   const [newKeyName, setNewKeyName] = React.useState("sweeppick-writer");
   const [createdRawKey, setCreatedRawKey] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
+  const [confirm, confirmDialog] = useConfirmDialog();
 
   const loadData = React.useCallback(async () => {
     const [sRes, kRes] = await Promise.all([
@@ -116,10 +118,22 @@ export function SettingsManager({
     }
   }
 
-  async function handleRevokeKey(id: number) {
-    await fetch(`/api/admin/api-keys?id=${id}`, { method: "DELETE" });
-    toast.success("API key revoked.");
-    await loadData();
+  function handleRevokeKey(key: ApiKeyItem) {
+    void confirm({
+      title: `Revoke API key "${key.name}"?`,
+      description:
+        "Any software using this key (e.g. sweeppick-writer) will immediately lose API access. This cannot be undone — you would need to generate a new key.",
+      confirmLabel: "Revoke key",
+      onConfirm: async () => {
+        const res = await fetch(`/api/admin/api-keys?id=${key.id}`, { method: "DELETE" });
+        if (!res.ok) {
+          toast.error("Failed to revoke API key.");
+          return;
+        }
+        toast.success("API key revoked.");
+        await loadData();
+      },
+    });
   }
 
   async function handlePurgeCache() {
@@ -292,7 +306,7 @@ export function SettingsManager({
                 {!k.revokedAt && (
                   <button
                     type="button"
-                    onClick={() => handleRevokeKey(k.id)}
+                    onClick={() => handleRevokeKey(k)}
                     className="inline-flex items-center gap-1 text-destructive hover:underline"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -304,6 +318,7 @@ export function SettingsManager({
           </div>
         </CardContent>
       </Card>
+      {confirmDialog}
     </div>
   );
 }

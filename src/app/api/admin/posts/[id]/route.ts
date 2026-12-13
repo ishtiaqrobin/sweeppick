@@ -28,7 +28,7 @@ export async function GET(
   }
 
   const catRows = await auth.db
-    .select({ name: categories.name, slug: categories.slug })
+    .select({ id: categories.id, name: categories.name, slug: categories.slug })
     .from(postCategories)
     .innerJoin(categories, eq(categories.id, postCategories.categoryId))
     .where(eq(postCategories.postId, postId));
@@ -36,6 +36,7 @@ export async function GET(
   return NextResponse.json({
     post,
     categories: catRows.map((c) => c.name),
+    categoryIds: catRows.map((c) => c.id),
   });
 }
 

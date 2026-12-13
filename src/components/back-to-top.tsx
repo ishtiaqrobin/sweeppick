@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * Back-to-top button: fixed bottom-right, appears after 400px of scroll.
- * z-30 keeps it below the admin drawer/backdrop (z-40/50); toasts are
- * bottom-left, so there is no clash.
+ * z-30 keeps it below the admin drawer/backdrop (z-40/50); admin toasts
+ * are also bottom-right but offset above this button (see AdminToaster).
  */
 export function BackToTop() {
   const [visible, setVisible] = React.useState(false);

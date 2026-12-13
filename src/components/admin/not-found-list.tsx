@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Pagination } from "@/components/ui/pagination";
+import { useConfirmDialog } from "@/components/admin/confirm-dialog";
 import type { NotFoundRow } from "@/lib/admin-insights";
 
 function formatLastSeen(unixSeconds: number | null): string {
@@ -43,6 +45,8 @@ export function NotFoundList({
   const [rows, setRows] = React.useState<NotFoundRow[]>(initialRows);
   const [targets, setTargets] = React.useState<Record<string, string>>({});
   const [busyPath, setBusyPath] = React.useState<string | null>(null);
+  const [page, setPage] = React.useState(1);
+  const [confirm, confirmDialog] = useConfirmDialog();
 
   async function handleCreateRedirect(row: NotFoundRow) {
     const toPath = (targets[row.path] ?? "").trim();
@@ -73,20 +77,32 @@ export function NotFoundList({
     }
   }
 
-  async function handleDismiss(row: NotFoundRow) {
-    setBusyPath(row.path);
-    try {
-      const ok = await clearNotFoundEntry(row.path);
-      if (!ok) {
-        toast.error("Could not dismiss this 404 entry.");
-        return;
-      }
-      setRows((prev) => prev.filter((r) => r.path !== row.path));
-      toast.success("404 entry dismissed.");
-    } finally {
-      setBusyPath(null);
-    }
+  function handleDismiss(row: NotFoundRow) {
+    void confirm({
+      title: "Dismiss this 404 entry?",
+      description: `${row.path} (${row.hitCount} ${row.hitCount === 1 ? "hit" : "hits"}) will be removed from the log without creating a redirect. It will reappear if requested again.`,
+      confirmLabel: "Dismiss",
+      onConfirm: async () => {
+        setBusyPath(row.path);
+        try {
+          const ok = await clearNotFoundEntry(row.path);
+          if (!ok) {
+            toast.error("Could not dismiss this 404 entry.");
+            return;
+          }
+          setRows((prev) => prev.filter((r) => r.path !== row.path));
+          toast.success("404 entry dismissed.");
+        } finally {
+          setBusyPath(null);
+        }
+      },
+    });
   }
+
+  const PAGE_SIZE = 20;
+  const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const paged = rows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   return (
     <Card>
@@ -107,7 +123,7 @@ export function NotFoundList({
           <p className="text-sm text-muted-foreground">No 404s recorded.</p>
         ) : (
           <div className="divide-y divide-border">
-            {rows.map((row) => (
+            {paged.map((row) => (
               <div
                 key={row.path}
                 className="grid items-center gap-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto]"
@@ -162,7 +178,18 @@ export function NotFoundList({
             ))}
           </div>
         )}
+        {!unavailable && (
+          <Pagination
+            page={currentPage}
+            pageSize={PAGE_SIZE}
+            totalItems={rows.length}
+            onPageChange={setPage}
+            itemLabel="404 entries"
+            className="mt-4"
+          />
+        )}
       </CardContent>
+      {confirmDialog}
     </Card>
   );
 }

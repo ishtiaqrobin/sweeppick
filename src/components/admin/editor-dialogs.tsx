@@ -5,6 +5,7 @@ import { Link2, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Skeleton } from "@/components/ui/skeleton";
 
 function Modal({
   title,
@@ -129,7 +130,13 @@ export function LinkInsertDialog({
             />
           </div>
           <div className="max-h-64 space-y-1 overflow-y-auto">
-            {loading && <p className="py-3 text-sm text-muted-foreground">Searching…</p>}
+            {loading && (
+              <div className="space-y-2 py-1" aria-label="Searching posts">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <Skeleton key={i} className="h-12 w-full" />
+                ))}
+              </div>
+            )}
             {!loading && query.trim().length >= 2 && results.length === 0 && (
               <p className="py-3 text-sm text-muted-foreground">No posts found.</p>
             )}
@@ -268,7 +275,11 @@ export function ImageInsertDialog({
             />
           </div>
           {loading ? (
-            <p className="py-3 text-sm text-muted-foreground">Loading…</p>
+            <div className="grid grid-cols-3 gap-2" aria-label="Loading media library">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <Skeleton key={i} className="aspect-[4/3] w-full" />
+              ))}
+            </div>
           ) : items.length === 0 ? (
             <p className="py-3 text-sm text-muted-foreground">
               No media found. Upload images from the Media page first.

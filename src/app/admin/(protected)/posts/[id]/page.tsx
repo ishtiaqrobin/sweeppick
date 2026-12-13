@@ -23,7 +23,7 @@ export default async function AdminEditPostPage({
     db.select().from(posts).where(eq(posts.id, postId)).get(),
     listCategories(db),
     db
-      .select({ name: categories.name })
+      .select({ id: categories.id })
       .from(postCategories)
       .innerJoin(categories, eq(categories.id, postCategories.categoryId))
       .where(eq(postCategories.postId, postId)),
@@ -58,7 +58,7 @@ export default async function AdminEditPostPage({
         publishedAt: post.publishedAt,
         excerpt: post.excerpt || "",
         contentHtml: post.contentHtml,
-        categories: linkedCats.map((c) => c.name),
+        categoryIds: linkedCats.map((c) => c.id),
         featuredImageUrl: post.featuredImageUrl || "",
         featuredImageAlt: post.featuredImageAlt || "",
         youtubeVideoId: post.youtubeVideoId || "",

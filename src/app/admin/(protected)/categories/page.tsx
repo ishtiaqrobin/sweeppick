@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label, Textarea } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useConfirmDialog } from "@/components/admin/confirm-dialog";
 
 interface CategoryRow {
   id: number;
@@ -44,12 +46,18 @@ export default function AdminCategoriesPage() {
   const [editingId, setEditingId] = React.useState<number | null>(null);
   const [editForm, setEditForm] = React.useState<CategoryEditForm | null>(null);
   const [saving, setSaving] = React.useState(false);
+  const [loading, setLoading] = React.useState(true);
+  const [confirm, confirmDialog] = useConfirmDialog();
 
   const loadCategories = React.useCallback(async () => {
-    const res = await fetch("/api/admin/categories");
-    if (res.ok) {
-      const data = (await res.json()) as { categories?: CategoryRow[] };
-      setCategories(data.categories || []);
+    try {
+      const res = await fetch("/api/admin/categories");
+      if (res.ok) {
+        const data = (await res.json()) as { categories?: CategoryRow[] };
+        setCategories(data.categories || []);
+      }
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -138,19 +146,22 @@ export default function AdminCategoriesPage() {
     }
   }
 
-  async function handleDelete(cat: CategoryRow) {
-    const confirmed = window.confirm(
-      `Delete category "${cat.name}"? Posts keep existing but lose this category link.`
-    );
-    if (!confirmed) return;
-    const res = await fetch(`/api/admin/categories?id=${cat.id}`, { method: "DELETE" });
-    if (!res.ok) {
-      toast.error(await readError(res, "Failed to delete category."));
-      return;
-    }
-    toast.success("Category removed.");
-    if (editingId === cat.id) cancelEdit();
-    await loadCategories();
+  function handleDelete(cat: CategoryRow) {
+    void confirm({
+      title: `Delete category "${cat.name}"?`,
+      description: `The /category/${cat.slug} hub page will be removed. Posts keep existing but lose this category link.`,
+      confirmLabel: "Delete category",
+      onConfirm: async () => {
+        const res = await fetch(`/api/admin/categories?id=${cat.id}`, { method: "DELETE" });
+        if (!res.ok) {
+          toast.error(await readError(res, "Failed to delete category."));
+          return;
+        }
+        toast.success("Category removed.");
+        if (editingId === cat.id) cancelEdit();
+        await loadCategories();
+      },
+    });
   }
 
   return (
@@ -233,7 +244,7 @@ export default function AdminCategoriesPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => void handleDelete(cat)}
+                      onClick={() => handleDelete(cat)}
                       aria-label={`Delete ${cat.name}`}
                       className="text-muted-foreground hover:text-destructive"
                     >
@@ -337,12 +348,20 @@ export default function AdminCategoriesPage() {
                 )}
               </div>
             ))}
-            {categories.length === 0 && (
+            {loading &&
+              Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="py-3">
+                  <Skeleton className="h-5 w-1/2" />
+                  <Skeleton className="mt-2 h-4 w-1/3" />
+                </div>
+              ))}
+            {!loading && categories.length === 0 && (
               <p className="py-6 text-center text-muted-foreground">No categories yet.</p>
             )}
           </div>
         </CardContent>
       </Card>
+      {confirmDialog}
     </div>
   );
 }

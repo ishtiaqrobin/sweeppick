@@ -5,7 +5,6 @@ import { z } from "zod";
 import { getOrCreateCategory, listCategories } from "@/db/queries/categories";
 import { categories, postCategories, redirects } from "@/db/schema";
 import { apiError, requireAdminApi } from "@/lib/api-auth";
-import { isReservedSlug } from "@/lib/reserved-slugs";
 import { slugify } from "@/lib/slug";
 import { createCategoryInputSchema } from "@/lib/validators";
 
@@ -110,9 +109,8 @@ export async function PATCH(request: Request) {
     if (!newSlug) {
       return apiError("VALIDATION_ERROR", "Slug must contain letters or numbers.", 422);
     }
-    if (isReservedSlug(newSlug)) {
-      newSlug = `${newSlug}-category`;
-    }
+    // Category URLs live under /category/[slug], so post-route reserved
+    // slugs (guides, troubleshooting, ...) are safe here and allowed.
     if (newSlug !== existing.slug) {
       const clash = await auth.db
         .select({ id: categories.id })

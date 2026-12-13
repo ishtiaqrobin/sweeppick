@@ -9,6 +9,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Pagination } from "@/components/ui/pagination";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useConfirmDialog } from "@/components/admin/confirm-dialog";
 import {
   Select,
   SelectContent,
@@ -88,6 +91,8 @@ function AdminPostsList() {
   const [bulkStatus, setBulkStatus] = React.useState<PostStatus>("draft");
   const [busy, setBusy] = React.useState(false);
   const [duplicatingId, setDuplicatingId] = React.useState<number | null>(null);
+  const [page, setPage] = React.useState(1);
+  const [confirm, confirmDialog] = useConfirmDialog();
 
   const load = React.useCallback(async () => {
     try {
@@ -153,6 +158,20 @@ function AdminPostsList() {
       return true;
     });
   }, [rows, activeStatus, typeFilter, categoryFilter, categories, search]);
+
+  // Back to page 1 whenever the result set changes shape
+  // (adjust-state-during-render pattern, no effect).
+  const filterKey = `${search}|${typeFilter}|${categoryFilter}|${activeStatus}`;
+  const [prevFilterKey, setPrevFilterKey] = React.useState(filterKey);
+  if (filterKey !== prevFilterKey) {
+    setPrevFilterKey(filterKey);
+    setPage(1);
+  }
+
+  const PAGE_SIZE = 20;
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const paged = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   const allFilteredSelected =
     filtered.length > 0 && filtered.every((post) => selected.has(post.id));
@@ -224,14 +243,20 @@ function AdminPostsList() {
     const ids = Array.from(selected);
     if (ids.length === 0) return;
 
-    const confirmed =
+    const confirmed = await confirm(
       action === "delete"
-        ? window.confirm(
-            `Delete ${ids.length} post${ids.length === 1 ? "" : "s"} permanently? This cannot be undone.`
-          )
-        : window.confirm(
-            `Set ${ids.length} post${ids.length === 1 ? "" : "s"} to "${STATUS_LABELS[bulkStatus]}"?`
-          );
+        ? {
+            title: `Delete ${ids.length} post${ids.length === 1 ? "" : "s"}?`,
+            description: `${ids.length} post${ids.length === 1 ? "" : "s"} will be deleted permanently. This cannot be undone.`,
+            confirmLabel: "Delete",
+          }
+        : {
+            title: `Set ${ids.length} post${ids.length === 1 ? "" : "s"} to "${STATUS_LABELS[bulkStatus]}"?`,
+            description: `The status of ${ids.length} selected post${ids.length === 1 ? "" : "s"} will change to ${STATUS_LABELS[bulkStatus]}.`,
+            confirmLabel: "Apply status",
+            destructive: false,
+          }
+    );
     if (!confirmed) return;
 
     setBusy(true);
@@ -415,7 +440,7 @@ function AdminPostsList() {
                       type="checkbox"
                       checked={allFilteredSelected}
                       onChange={(e) => toggleSelectAll(e.target.checked)}
-                      aria-label="Select all visible posts"
+                      aria-label="Select all filtered posts"
                       className="h-4 w-4 accent-primary"
                     />
                   </th>
@@ -428,7 +453,7 @@ function AdminPostsList() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {filtered.map((p) => {
+                {paged.map((p) => {
                   const publicPath = buildPostPath({
                     routePrefix: p.routePrefix,
                     slug: p.slug,
@@ -518,18 +543,28 @@ function AdminPostsList() {
                     </td>
                   </tr>
                 )}
-                {loading && (
-                  <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">
-                      Loading posts…
-                    </td>
-                  </tr>
-                )}
+                {loading &&
+                  Array.from({ length: 6 }).map((_, i) => (
+                    <tr key={`skeleton-${i}`}>
+                      <td colSpan={7} className="px-4 py-3">
+                        <Skeleton className="h-5 w-full" />
+                      </td>
+                    </tr>
+                  ))}
               </tbody>
             </table>
           </div>
         </CardContent>
       </Card>
+
+      <Pagination
+        page={currentPage}
+        pageSize={PAGE_SIZE}
+        totalItems={filtered.length}
+        onPageChange={setPage}
+        itemLabel="posts"
+      />
+      {confirmDialog}
     </div>
   );
 }
@@ -537,7 +572,22 @@ function AdminPostsList() {
 export default function AdminPostsListPage() {
   return (
     <React.Suspense
-      fallback={<p className="text-sm text-muted-foreground">Loading posts…</p>}
+      fallback={
+        <div className="space-y-6" aria-label="Loading posts">
+          <div>
+            <h1 className="font-serif text-3xl font-bold text-foreground">Posts</h1>
+            <p className="text-sm text-muted-foreground">
+              Review drafts from sweeppick-writer, schedule publications, and manage live guides.
+            </p>
+          </div>
+          <Skeleton className="h-10 w-full max-w-md" />
+          <div className="space-y-3 rounded-xl border border-border bg-card p-4">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Skeleton key={i} className="h-6 w-full" />
+            ))}
+          </div>
+        </div>
+      }
     >
       <AdminPostsList />
     </React.Suspense>

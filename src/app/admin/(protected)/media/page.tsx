@@ -6,6 +6,9 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Pagination } from "@/components/ui/pagination";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useConfirmDialog } from "@/components/admin/confirm-dialog";
 import { prepareImageForUpload } from "@/lib/image-client";
 
 interface MediaRow {
@@ -39,13 +42,20 @@ export default function AdminMediaLibraryPage() {
   const [search, setSearch] = React.useState("");
   const [altDrafts, setAltDrafts] = React.useState<Record<number, string>>({});
   const [savingAltId, setSavingAltId] = React.useState<number | null>(null);
+  const [loading, setLoading] = React.useState(true);
+  const [page, setPage] = React.useState(1);
+  const [confirm, confirmDialog] = useConfirmDialog();
 
   const loadMedia = React.useCallback(async () => {
-    const res = await fetch("/api/admin/media");
-    if (res.ok) {
-      const data = (await res.json()) as { media?: MediaRow[] };
-      setItems(data.media || []);
-      setAltDrafts({});
+    try {
+      const res = await fetch("/api/admin/media");
+      if (res.ok) {
+        const data = (await res.json()) as { media?: MediaRow[] };
+        setItems(data.media || []);
+        setAltDrafts({});
+      }
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -65,6 +75,17 @@ export default function AdminMediaLibraryPage() {
         (item.altText || "").toLowerCase().includes(term)
     );
   }, [items, search]);
+
+  const [prevSearch, setPrevSearch] = React.useState(search);
+  if (search !== prevSearch) {
+    setPrevSearch(search);
+    setPage(1);
+  }
+
+  const PAGE_SIZE = 24;
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const paged = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -130,18 +151,21 @@ export default function AdminMediaLibraryPage() {
     }
   }
 
-  async function handleDelete(item: MediaRow) {
-    const confirmed = window.confirm(
-      `Delete "${item.filename}" from R2? Posts using this image will show a broken image.`
-    );
-    if (!confirmed) return;
-    const res = await fetch(`/api/admin/media?id=${item.id}`, { method: "DELETE" });
-    if (!res.ok) {
-      toast.error(await readError(res, "Failed to delete media item."));
-      return;
-    }
-    toast.success("Deleted from R2.");
-    await loadMedia();
+  function handleDelete(item: MediaRow) {
+    void confirm({
+      title: "Delete this image?",
+      description: `"${item.filename}" will be deleted from R2 permanently. Posts using this image will show a broken image.`,
+      confirmLabel: "Delete",
+      onConfirm: async () => {
+        const res = await fetch(`/api/admin/media?id=${item.id}`, { method: "DELETE" });
+        if (!res.ok) {
+          toast.error(await readError(res, "Failed to delete media item."));
+          return;
+        }
+        toast.success("Deleted from R2.");
+        await loadMedia();
+      },
+    });
   }
 
   return (
@@ -196,7 +220,17 @@ export default function AdminMediaLibraryPage() {
         </p>
       </div>
 
-      {filtered.length === 0 ? (
+      {loading ? (
+        <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4" aria-label="Loading media">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="space-y-2">
+              <Skeleton className="aspect-video w-full" />
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-8 w-full" />
+            </div>
+          ))}
+        </div>
+      ) : filtered.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">
           {items.length === 0
             ? "No media uploaded yet."
@@ -204,7 +238,7 @@ export default function AdminMediaLibraryPage() {
         </p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-          {filtered.map((m) => {
+          {paged.map((m) => {
             const draft = altDrafts[m.id] ?? m.altText ?? "";
             const altChanged = draft.trim() !== (m.altText ?? "");
             return (
@@ -257,7 +291,7 @@ export default function AdminMediaLibraryPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => void handleDelete(m)}
+                      onClick={() => handleDelete(m)}
                       aria-label={`Delete ${m.filename}`}
                       className="text-muted-foreground hover:text-destructive"
                     >
@@ -270,6 +304,15 @@ export default function AdminMediaLibraryPage() {
           })}
         </div>
       )}
+
+      <Pagination
+        page={currentPage}
+        pageSize={PAGE_SIZE}
+        totalItems={filtered.length}
+        onPageChange={setPage}
+        itemLabel="images"
+      />
+      {confirmDialog}
     </div>
   );
 }

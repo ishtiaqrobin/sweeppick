@@ -6,6 +6,9 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label, Textarea } from "@/components/ui/input";
+import { Pagination } from "@/components/ui/pagination";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useConfirmDialog } from "@/components/admin/confirm-dialog";
 import {
   Select,
   SelectContent,
@@ -72,6 +75,9 @@ export default function AdminManualProductsPage() {
   const [dockFunctions, setDockFunctions] = React.useState<string[]>([]);
   const [floorTypes, setFloorTypes] = React.useState<string[]>([]);
   const [saving, setSaving] = React.useState(false);
+  const [loading, setLoading] = React.useState(true);
+  const [page, setPage] = React.useState(1);
+  const [confirm, confirmDialog] = useConfirmDialog();
 
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm((prev) => ({ ...prev, [key]: e.target.value }));
@@ -87,10 +93,14 @@ export default function AdminManualProductsPage() {
   ) => setList(list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
 
   const loadProducts = React.useCallback(async () => {
-    const res = await fetch("/api/admin/products");
-    if (res.ok) {
-      const data = (await res.json()) as { products?: ManualProductRow[] };
-      setItems(data.products || []);
+    try {
+      const res = await fetch("/api/admin/products");
+      if (res.ok) {
+        const data = (await res.json()) as { products?: ManualProductRow[] };
+        setItems(data.products || []);
+      }
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -151,13 +161,30 @@ export default function AdminManualProductsPage() {
     }
   }
 
-  async function handleDelete(targetAsin: string) {
-    await fetch(`/api/admin/products?asin=${encodeURIComponent(targetAsin)}`, {
-      method: "DELETE",
+  function handleDelete(item: ManualProductRow) {
+    void confirm({
+      title: "Delete this product?",
+      description: `"${item.title}" (${item.asin}) will be removed from the catalog. Posts already using it keep their copied product data.`,
+      confirmLabel: "Delete product",
+      onConfirm: async () => {
+        const res = await fetch(
+          `/api/admin/products?asin=${encodeURIComponent(item.asin)}`,
+          { method: "DELETE" }
+        );
+        if (!res.ok) {
+          toast.error("Failed to delete product.");
+          return;
+        }
+        toast.success("Deleted product.");
+        await loadProducts();
+      },
     });
-    toast.success("Deleted product.");
-    await loadProducts();
   }
+
+  const PAGE_SIZE = 20;
+  const pageCount = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const paged = items.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   return (
     <div className="space-y-6">
@@ -356,7 +383,18 @@ export default function AdminManualProductsPage() {
         </CardHeader>
         <CardContent>
           <div className="divide-y divide-border text-sm">
-            {items.map((item) => (
+            {loading &&
+              Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="py-3">
+                  <Skeleton className="h-5 w-2/3" />
+                </div>
+              ))}
+            {!loading && items.length === 0 && (
+              <p className="py-6 text-center text-muted-foreground">
+                No products in the catalog yet.
+              </p>
+            )}
+            {paged.map((item) => (
               <div key={item.asin} className="flex items-center justify-between py-3">
                 <div>
                   <span className="mr-2.5 rounded bg-secondary px-2 py-0.5 font-mono text-xs font-semibold">
@@ -369,7 +407,7 @@ export default function AdminManualProductsPage() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => handleDelete(item.asin)}
+                  onClick={() => handleDelete(item)}
                   className="text-muted-foreground hover:text-destructive"
                   aria-label={`Delete ${item.title}`}
                 >
@@ -378,8 +416,17 @@ export default function AdminManualProductsPage() {
               </div>
             ))}
           </div>
+          <Pagination
+            page={currentPage}
+            pageSize={PAGE_SIZE}
+            totalItems={items.length}
+            onPageChange={setPage}
+            itemLabel="products"
+            className="mt-4"
+          />
         </CardContent>
       </Card>
+      {confirmDialog}
     </div>
   );
 }

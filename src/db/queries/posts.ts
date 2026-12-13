@@ -12,7 +12,11 @@ import { processPostHtml, type FaqItem } from "@/lib/post-processor";
 import { buildPostPath, routePrefixForPostType } from "@/lib/routes";
 import type { SchemaProductItem } from "@/lib/schema-jsonld";
 import { normalizePostSlug, resolveUniqueSlug } from "@/lib/slug";
-import { getOrCreateCategory, setPostCategoryLinks } from "./categories";
+import {
+  filterExistingCategoryIds,
+  getOrCreateCategory,
+  setPostCategoryLinks,
+} from "./categories";
 
 export function isPostPubliclyVisibleCondition(nowSec: number = Math.floor(Date.now() / 1000)) {
   return or(
@@ -105,6 +109,8 @@ export interface CreateOrUpdatePostParams {
   contentHtml: string;
   excerpt?: string | null;
   categories?: string[];
+  /** Exact category IDs (admin editor). Takes precedence over name-based `categories`. */
+  categoryIds?: number[];
   featuredImageUrl?: string | null;
   featuredImageAlt?: string | null;
   youtubeVideoId?: string | null;
@@ -122,6 +128,18 @@ export interface CreateOrUpdatePostParams {
   products?: SchemaProductItem[];
   faqs?: FaqItem[];
   sourceSoftware?: "manual" | "sweeppick_writer";
+}
+
+async function resolveExistingCategoryIds(
+  db: AppDatabase,
+  requestedIds: number[]
+): Promise<number[]> {
+  if (requestedIds.length === 0) return [];
+  const rows = await db.select({ id: categories.id }).from(categories);
+  return filterExistingCategoryIds(
+    requestedIds,
+    rows.map((r) => r.id)
+  );
 }
 
 export async function createProcessedPost(
@@ -187,7 +205,13 @@ export async function createProcessedPost(
     .returning()
     .get();
 
-  if (input.categories && input.categories.length > 0) {
+  if (input.categoryIds !== undefined) {
+    await setPostCategoryLinks(
+      db,
+      created.id,
+      await resolveExistingCategoryIds(db, input.categoryIds)
+    );
+  } else if (input.categories && input.categories.length > 0) {
     const categoryIds: number[] = [];
     for (const catNameOrSlug of input.categories) {
       const cat = await getOrCreateCategory(db, { name: catNameOrSlug }, nowSec);
@@ -308,7 +332,17 @@ export async function updateProcessedPost(
       });
   }
 
-  if (patch.categories !== undefined) {
+  // categoryIds (exact IDs from the admin editor) wins over name-based
+  // categories: resolving a name via slug always returns the FIRST row
+  // with that slug, so duplicate names (e.g. two "Guides") could never be
+  // reassigned correctly. An explicit empty array clears all links.
+  if (patch.categoryIds !== undefined) {
+    await setPostCategoryLinks(
+      db,
+      postId,
+      await resolveExistingCategoryIds(db, patch.categoryIds)
+    );
+  } else if (patch.categories !== undefined) {
     const categoryIds: number[] = [];
     for (const catName of patch.categories) {
       const cat = await getOrCreateCategory(db, { name: catName }, nowSec);

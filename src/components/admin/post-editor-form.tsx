@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label, Textarea } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,
@@ -56,7 +57,7 @@ export interface PostEditorInitialData {
   publishedAt: number | null;
   excerpt: string;
   contentHtml: string;
-  categories: string[];
+  categoryIds: number[];
   featuredImageUrl: string;
   featuredImageAlt: string;
   youtubeVideoId: string;
@@ -102,8 +103,8 @@ export function PostEditorForm({
   const [contentHtml, setContentHtml] = React.useState(
     initialData?.contentHtml || "<h2>Overview</h2><p>Start writing your review…</p>"
   );
-  const [selectedCategories, setSelectedCategories] = React.useState<string[]>(
-    initialData?.categories || []
+  const [selectedCategoryIds, setSelectedCategoryIds] = React.useState<number[]>(
+    initialData?.categoryIds || []
   );
   const [featuredImageUrl, setFeaturedImageUrl] = React.useState(
     initialData?.featuredImageUrl || ""
@@ -141,12 +142,12 @@ export function PostEditorForm({
   const snapshot = React.useMemo(
     () => ({
       title, slug, postType, status, scheduledLocal, excerpt, contentHtml,
-      selectedCategories, featuredImageUrl, featuredImageAlt, youtubeVideoId,
+      selectedCategoryIds, featuredImageUrl, featuredImageAlt, youtubeVideoId,
       seoTitle, seoDescription, focusKeyword, rating, verdictSummary,
       canonicalUrl, noindex, ogImageUrl, products, faqs,
     }),
     [title, slug, postType, status, scheduledLocal, excerpt, contentHtml,
-     selectedCategories, featuredImageUrl, featuredImageAlt, youtubeVideoId,
+     selectedCategoryIds, featuredImageUrl, featuredImageAlt, youtubeVideoId,
      seoTitle, seoDescription, focusKeyword, rating, verdictSummary,
      canonicalUrl, noindex, ogImageUrl, products, faqs]
   );
@@ -206,7 +207,17 @@ export function PostEditorForm({
     if (typeof d.scheduledLocal === "string") setScheduledLocal(d.scheduledLocal);
     if (typeof d.excerpt === "string") setExcerpt(d.excerpt);
     if (typeof d.contentHtml === "string") setContentHtml(d.contentHtml);
-    if (Array.isArray(d.selectedCategories)) setSelectedCategories(d.selectedCategories);
+    if (Array.isArray(d.selectedCategoryIds)) {
+      setSelectedCategoryIds(d.selectedCategoryIds.filter((v) => typeof v === "number"));
+    } else if (Array.isArray((d as { selectedCategories?: unknown }).selectedCategories)) {
+      // Legacy autosave stored category NAMES; map to first matching ID.
+      const names = (d as { selectedCategories: string[] }).selectedCategories;
+      setSelectedCategoryIds(
+        names
+          .map((name) => availableCategories.find((c) => c.name === name)?.id)
+          .filter((id): id is number => typeof id === "number")
+      );
+    }
     if (typeof d.featuredImageUrl === "string") setFeaturedImageUrl(d.featuredImageUrl);
     if (typeof d.featuredImageAlt === "string") setFeaturedImageAlt(d.featuredImageAlt);
     if (typeof d.youtubeVideoId === "string") setYoutubeVideoId(d.youtubeVideoId);
@@ -232,9 +243,9 @@ export function PostEditorForm({
     }
   }
 
-  function toggleCategory(catName: string) {
-    setSelectedCategories((prev) =>
-      prev.includes(catName) ? prev.filter((c) => c !== catName) : [...prev, catName]
+  function toggleCategory(catId: number) {
+    setSelectedCategoryIds((prev) =>
+      prev.includes(catId) ? prev.filter((c) => c !== catId) : [...prev, catId]
     );
   }
 
@@ -295,7 +306,7 @@ export function PostEditorForm({
         publishedAt: publishedAtUnix,
         excerpt: excerpt.trim() || null,
         contentHtml,
-        categories: selectedCategories,
+        categoryIds: selectedCategoryIds,
         featuredImageUrl: featuredImageUrl.trim() || null,
         featuredImageAlt: featuredImageAlt.trim() || null,
         youtubeVideoId: youtubeVideoId.trim() || null,
@@ -923,19 +934,22 @@ export function PostEditorForm({
                 <Label>Categories</Label>
                 <div className="flex flex-wrap gap-1.5">
                   {availableCategories.map((cat) => {
-                    const active = selectedCategories.includes(cat.name);
+                    const active = selectedCategoryIds.includes(cat.id);
+                    const duplicateName =
+                      availableCategories.filter((c) => c.name === cat.name).length > 1;
                     return (
                       <button
                         key={cat.id}
                         type="button"
-                        onClick={() => toggleCategory(cat.name)}
+                        aria-pressed={active}
+                        onClick={() => toggleCategory(cat.id)}
                         className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                           active
                             ? "border-primary bg-primary text-primary-foreground"
                             : "border-border bg-background text-muted-foreground hover:text-foreground"
                         }`}
                       >
-                        {cat.name}
+                        {duplicateName ? `${cat.name} (${cat.slug})` : cat.name}
                       </button>
                     );
                   })}
@@ -1225,7 +1239,13 @@ function CatalogPickerDialog({
           placeholder="Search catalog by name, brand, model or ASIN…"
         />
         <div className="mt-3 max-h-80 space-y-1 overflow-y-auto">
-          {loading && <p className="py-3 text-sm text-muted-foreground">Loading catalog…</p>}
+          {loading && (
+            <div className="space-y-2 py-1" aria-label="Loading catalog">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
+            </div>
+          )}
           {!loading && filtered.length === 0 && (
             <p className="py-3 text-sm text-muted-foreground">
               No catalog products found. Add products under Manual Products first.

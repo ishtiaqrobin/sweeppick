@@ -2,7 +2,6 @@ import { asc, eq, like } from "drizzle-orm";
 import type { AppDatabase } from "@/db";
 import { categories, postCategories, type CategoryRecord } from "@/db/schema";
 import { slugify } from "@/lib/slug";
-import { isReservedSlug } from "@/lib/reserved-slugs";
 
 export async function listCategories(
   db: AppDatabase,
@@ -40,7 +39,7 @@ export async function getOrCreateCategory(
 ): Promise<CategoryRecord> {
   let cleanSlug = slugify(input.slug || input.name);
   if (!cleanSlug) cleanSlug = "general";
-  if (isReservedSlug(cleanSlug)) cleanSlug = `${cleanSlug}-category`;
+  // /category/[slug] namespace: reserved post-route slugs are allowed.
 
   const existing = await getCategoryBySlug(db, cleanSlug);
   if (existing) return existing;
@@ -80,3 +79,16 @@ export async function setPostCategoryLinks(
   );
 }
 
+
+/**
+ * Keep only category IDs that actually exist (deduped, order preserved).
+ * Used when the admin editor submits categoryIds: unknown/stale IDs are
+ * dropped instead of creating FK violations or phantom links.
+ */
+export function filterExistingCategoryIds(
+  requestedIds: number[],
+  existingIds: Iterable<number>
+): number[] {
+  const existing = new Set(existingIds);
+  return Array.from(new Set(requestedIds)).filter((id) => existing.has(id));
+}

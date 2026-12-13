@@ -8,7 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useConfirmDialog } from "@/components/admin/confirm-dialog";
-import { addMonths, buildMonthGrid, dayKey, rescheduleUnix } from "@/lib/calendar";
+import {
+  addMonths,
+  buildMonthGrid,
+  calendarPlacementUnix,
+  dayKey,
+  rescheduleUnix,
+} from "@/lib/calendar";
 import { cn } from "@/lib/utils";
 
 interface CalendarPost {
@@ -16,6 +22,8 @@ interface CalendarPost {
   title: string;
   status: "draft" | "scheduled" | "published" | "archived";
   publishedAt: number | null;
+  createdAt?: number | null;
+  updatedAt?: number | null;
 }
 
 const STATUS_STYLES: Record<string, string> = {
@@ -73,8 +81,10 @@ export function ContentCalendar() {
   const byDay = React.useMemo(() => {
     const map = new Map<string, CalendarPost[]>();
     for (const post of posts) {
-      if (!post.publishedAt || post.status === "draft") continue;
-      const key = dayKey(new Date(post.publishedAt * 1000));
+      // Dateless legacy published posts fall back to createdAt/updatedAt.
+      const placement = calendarPlacementUnix(post);
+      if (!placement || post.status === "draft") continue;
+      const key = dayKey(new Date(placement * 1000));
       map.set(key, [...(map.get(key) ?? []), post]);
     }
     return map;
@@ -83,7 +93,7 @@ export function ContentCalendar() {
   const unscheduledDrafts = posts.filter((p) => p.status === "draft");
 
   async function applyReschedule(post: CalendarPost, targetKey: string) {
-    const publishedAt = rescheduleUnix(targetKey, post.publishedAt);
+    const publishedAt = rescheduleUnix(targetKey, calendarPlacementUnix(post));
     const status = post.status === "draft" ? "scheduled" : post.status;
     const previous = posts;
     setPosts((current) =>
@@ -111,7 +121,8 @@ export function ContentCalendar() {
     const post = posts.find((p) => p.id === dragPostId);
     setDragPostId(null);
     if (!post) return;
-    if (post.publishedAt && dayKey(new Date(post.publishedAt * 1000)) === targetKey) return;
+    const placement = calendarPlacementUnix(post);
+    if (placement && dayKey(new Date(placement * 1000)) === targetKey) return;
 
     if (post.status === "published") {
       void confirm({

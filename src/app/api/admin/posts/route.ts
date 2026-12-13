@@ -1,4 +1,4 @@
-import { desc, eq, like, and, or, gte, lte } from "drizzle-orm";
+import { desc, eq, like, and, or, gte, lte, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { createProcessedPost } from "@/db/queries/posts";
@@ -32,7 +32,9 @@ export async function GET(request: Request) {
     );
   }
   // Content calendar: ?from=<unix>&to=<unix> returns posts dated in range
-  // plus all drafts (unscheduled list), bounded at 500 rows.
+  // plus all drafts (unscheduled list), bounded at 500 rows. Legacy
+  // published/scheduled posts with an empty publish date fall back to
+  // createdAt so they still appear in their creation month.
   const fromParam = Number(searchParams.get("from"));
   const toParam = Number(searchParams.get("to"));
   const calendarRange =
@@ -41,6 +43,12 @@ export async function GET(request: Request) {
     conditions.push(
       or(
         and(gte(posts.publishedAt, fromParam), lte(posts.publishedAt, toParam)),
+        and(
+          isNull(posts.publishedAt),
+          or(eq(posts.status, "published"), eq(posts.status, "scheduled")),
+          gte(posts.createdAt, fromParam),
+          lte(posts.createdAt, toParam)
+        ),
         eq(posts.status, "draft")
       )!
     );
@@ -60,6 +68,7 @@ export async function GET(request: Request) {
       routePrefix: posts.routePrefix,
       status: posts.status,
       publishedAt: posts.publishedAt,
+      createdAt: posts.createdAt,
       updatedAt: posts.updatedAt,
       wordCount: posts.wordCount,
       sourceSoftware: posts.sourceSoftware,

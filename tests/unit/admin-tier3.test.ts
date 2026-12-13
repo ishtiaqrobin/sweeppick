@@ -13,7 +13,14 @@ import {
   parseGscTotals,
   parseServiceAccount,
 } from "@/lib/google-stats";
-import { addMonths, buildMonthGrid, dayKey, rescheduleUnix } from "@/lib/calendar";
+import {
+  addMonths,
+  buildMonthGrid,
+  calendarPlacementUnix,
+  dayKey,
+  rescheduleUnix,
+} from "@/lib/calendar";
+import { resolveNextPublishedAt } from "@/db/queries/posts";
 
 describe("readability hints", () => {
   const goodParagraph =
@@ -207,5 +214,31 @@ describe("calendar helpers", () => {
 
     const draft = new Date(rescheduleUnix("2026-12-20", null) * 1000);
     expect(draft.getHours()).toBe(9);
+  });
+
+  it("places dateless published posts by createdAt, then updatedAt", () => {
+    expect(
+      calendarPlacementUnix({ publishedAt: 100, createdAt: 50, updatedAt: 60 })
+    ).toBe(100);
+    // Legacy post 1 shape: published with empty publish date.
+    expect(
+      calendarPlacementUnix({ publishedAt: null, createdAt: 50, updatedAt: 60 })
+    ).toBe(50);
+    expect(
+      calendarPlacementUnix({ publishedAt: null, createdAt: null, updatedAt: 60 })
+    ).toBe(60);
+    expect(calendarPlacementUnix({ publishedAt: null })).toBeNull();
+  });
+
+  it("publishing with a blank date stamps now instead of staying dateless", () => {
+    const now = 1_700_000_000;
+    // Editor sends explicit null for a blank date field.
+    expect(resolveNextPublishedAt(null, null, "published", now)).toBe(now);
+    expect(resolveNextPublishedAt(undefined, null, "published", now)).toBe(now);
+    expect(resolveNextPublishedAt(null, null, "scheduled", now)).toBe(now + 3600);
+    expect(resolveNextPublishedAt(null, null, "draft", now)).toBeNull();
+    // Existing/explicit dates are preserved.
+    expect(resolveNextPublishedAt(undefined, 123, "published", now)).toBe(123);
+    expect(resolveNextPublishedAt(456, 123, "published", now)).toBe(456);
   });
 });

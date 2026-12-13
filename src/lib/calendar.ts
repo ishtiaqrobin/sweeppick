@@ -37,6 +37,23 @@ export function addMonths(month: Date, delta: number): Date {
   return new Date(month.getFullYear(), month.getMonth() + delta, 1);
 }
 
+export interface CalendarPlacementDates {
+  publishedAt: number | null;
+  createdAt?: number | null;
+  updatedAt?: number | null;
+}
+
+/**
+ * Day a post sits on in the calendar: its publish/schedule date, falling
+ * back to createdAt (then updatedAt) for legacy published posts saved
+ * with an empty publish date, so they never vanish from the calendar.
+ */
+export function calendarPlacementUnix(
+  post: CalendarPlacementDates
+): number | null {
+  return post.publishedAt || post.createdAt || post.updatedAt || null;
+}
+
 /**
  * Unix seconds for `targetDay` keeping the original time-of-day
  * (09:00 local when the post had no date, e.g. an unscheduled draft).

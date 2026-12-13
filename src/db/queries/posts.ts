@@ -296,6 +296,27 @@ export async function getPostRevision(
     .get();
 }
 
+/**
+ * Publish date after an update. The editor sends publishedAt: null for a
+ * blank date field, so an explicit null must not leave a published post
+ * dateless (it would vanish from the calendar/sitemap dates): publishing
+ * with no date means "now", scheduling with no date means +1h (matching
+ * createProcessedPost). Drafts/archived may stay dateless.
+ */
+export function resolveNextPublishedAt(
+  patchPublishedAt: number | null | undefined,
+  currentPublishedAt: number | null,
+  nextStatus: PostStatus,
+  nowSec: number
+): number | null {
+  const requested =
+    patchPublishedAt !== undefined ? patchPublishedAt : currentPublishedAt;
+  if (requested) return requested;
+  if (nextStatus === "published") return nowSec;
+  if (nextStatus === "scheduled") return nowSec + 3600;
+  return null;
+}
+
 export async function updateProcessedPost(
   db: AppDatabase,
   postId: number,
@@ -334,12 +355,12 @@ export async function updateProcessedPost(
     patch.contentHtml !== undefined ? processPostHtml(patch.contentHtml) : null;
 
   const nextStatus = patch.status ?? current.status;
-  const nextPublishedAt =
-    patch.publishedAt !== undefined
-      ? patch.publishedAt
-      : nextStatus === "published" && !current.publishedAt
-        ? nowSec
-        : current.publishedAt;
+  const nextPublishedAt = resolveNextPublishedAt(
+    patch.publishedAt,
+    current.publishedAt,
+    nextStatus,
+    nowSec
+  );
 
   const updated = await db
     .update(posts)

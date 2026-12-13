@@ -25,7 +25,9 @@ function TabsList({
     <TabsPrimitive.List
       data-slot="tabs-list"
       className={cn(
-        "bg-muted text-muted-foreground inline-flex h-9 w-fit items-center justify-center rounded-lg p-1",
+        // bg-secondary (not bg-muted): muted equals the card colour in this
+        // theme, so the tab bar background was invisible on cards.
+        "bg-secondary text-muted-foreground inline-flex h-9 w-fit items-center justify-center rounded-lg border border-border/60 p-1",
         className
       )}
       {...props}

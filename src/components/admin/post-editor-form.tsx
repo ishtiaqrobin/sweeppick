@@ -327,6 +327,11 @@ export function PostEditorForm({
             ...p,
             imageUrl: p.imageUrl?.trim() || null,
             imageAlt: p.imageAlt?.trim() || null,
+            pros: (p.pros || []).map((s) => s.trim()).filter(Boolean),
+            cons: (p.cons || []).map((s) => s.trim()).filter(Boolean),
+            dockFunctions: (p.dockFunctions || [])
+              .map((s) => s.trim())
+              .filter(Boolean) as typeof p.dockFunctions,
           })),
         faqs: faqs.filter((f) => f.question.trim() && f.answer.trim()),
       };
@@ -763,10 +768,9 @@ export function PostEditorForm({
                             i === idx
                               ? {
                                   ...item,
-                                  dockFunctions: e.target.value
-                                    .split(",")
-                                    .map((s) => s.trim())
-                                    .filter(Boolean),
+                                  // Keep raw text while typing (trimming here
+                                  // eats the space after a comma); normalize on save.
+                                  dockFunctions: e.target.value.split(","),
                                 }
                               : item
                           )
@@ -826,10 +830,9 @@ export function PostEditorForm({
                             i === idx
                               ? {
                                   ...item,
-                                  pros: e.target.value
-                                    .split("\n")
-                                    .map((s) => s.trim())
-                                    .filter(Boolean),
+                                  // Keep raw lines while typing (trimming here
+                                  // eats trailing spaces); normalize on save.
+                                  pros: e.target.value.split("\n"),
                                 }
                               : item
                           )
@@ -846,10 +849,9 @@ export function PostEditorForm({
                             i === idx
                               ? {
                                   ...item,
-                                  cons: e.target.value
-                                    .split("\n")
-                                    .map((s) => s.trim())
-                                    .filter(Boolean),
+                                  // Keep raw lines while typing (trimming here
+                                  // eats trailing spaces); normalize on save.
+                                  cons: e.target.value.split("\n"),
                                 }
                               : item
                           )

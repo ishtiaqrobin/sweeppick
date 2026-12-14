@@ -118,7 +118,7 @@ export function ArticleLayout({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <div className="mx-auto w-full min-w-0 max-w-6xl px-4 py-8 sm:px-6">
         {/* 1. Breadcrumbs */}
         <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
           <Link href="/" className="hover:text-primary">
@@ -133,7 +133,7 @@ export function ArticleLayout({
             </>
           )}
           <ChevronRight className="h-3.5 w-3.5" />
-          <span className="truncate font-medium text-foreground">{post.title}</span>
+          <span className="min-w-0 truncate font-medium text-foreground">{post.title}</span>
         </nav>
 
         {/* 2. Mandatory FTC + Amazon Disclosure Bar */}
@@ -275,11 +275,11 @@ export function ArticleLayout({
 
         {isRoundup && (
           <>
-            <section aria-label="Quick comparison of all picks" className="my-8 max-w-4xl">
+            <section aria-label="Quick comparison of all picks" className="my-8 min-w-0 max-w-4xl">
               <h2 className="mb-4 font-serif text-2xl font-bold text-foreground">
                 Quick Comparison: All {resolvedProducts.length} Picks
               </h2>
-              <div className="overflow-x-auto rounded-xl border border-border">
+              <div className="max-w-full overflow-x-auto rounded-xl border border-border">
                 <table className="w-full min-w-[640px] text-sm">
                   <thead>
                     <tr className="bg-secondary text-left">
@@ -360,7 +360,7 @@ export function ArticleLayout({
         )}
 
         {/* 7. 2-Column Editorial Grid */}
-        <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="mt-8 grid min-w-0 gap-10 lg:grid-cols-[minmax(0,1fr)_280px]">
           <div className="min-w-0">
             <InlineArticleBody html={runtimeHtml} postId={post.id} />
 

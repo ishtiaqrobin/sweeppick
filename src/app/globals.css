@@ -125,6 +125,14 @@
     scrollbar-color: var(--input) transparent;
   }
 
+  html,
+  body {
+    /* Safeguard: no page-level horizontal scroll. `clip` (unlike
+       `hidden`) creates no scroll container, so sticky header/sidebar
+       keep working. Root-cause containment is in the components. */
+    overflow-x: clip;
+  }
+
   html {
     /*
      * Single anti-shift mechanism: always reserve the scrollbar gutter,
@@ -202,6 +210,23 @@ html body[data-scroll-locked] {
 .abw-content {
   font-size: 1.0625rem;
   line-height: 1.75;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+
+.abw-content img,
+.abw-content video,
+.abw-content iframe,
+.abw-content embed,
+.abw-content object {
+  max-width: 100%;
+  height: auto;
+}
+
+.abw-content pre {
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 @media (min-width: 768px) {
@@ -212,6 +237,8 @@ html body[data-scroll-locked] {
 
 .abw-table-wrap {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
   margin: 1.75rem 0;
   border: 1px solid var(--border);
@@ -316,6 +343,8 @@ html body[data-scroll-locked] {
 @media (max-width: 767px) {
   .abw-content .abw-table {
     display: block;
+    width: 100%;
+    max-width: 100%;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
   }

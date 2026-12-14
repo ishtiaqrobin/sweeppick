@@ -327,6 +327,8 @@ export function PostEditorForm({
             ...p,
             imageUrl: p.imageUrl?.trim() || null,
             imageAlt: p.imageAlt?.trim() || null,
+            keyFeatures: (p.keyFeatures || []).map((s) => s.trim()).filter(Boolean),
+            whyRecommend: p.whyRecommend?.trim() || null,
             pros: (p.pros || []).map((s) => s.trim()).filter(Boolean),
             cons: (p.cons || []).map((s) => s.trim()).filter(Boolean),
             dockFunctions: (p.dockFunctions || [])
@@ -816,6 +818,32 @@ export function PostEditorForm({
                     onChange={(patch) =>
                       setProducts((prev) =>
                         prev.map((item, i) => (i === idx ? { ...item, ...patch } : item))
+                      )
+                    }
+                  />
+                  <Textarea
+                    rows={2}
+                    placeholder="Key Features (one per line, from Top Highlights)"
+                    value={(prod.keyFeatures || []).join("\n")}
+                    onChange={(e) =>
+                      setProducts((prev) =>
+                        prev.map((item, i) =>
+                          i === idx
+                            ? { ...item, keyFeatures: e.target.value.split("\n") }
+                            : item
+                        )
+                      )
+                    }
+                  />
+                  <Textarea
+                    rows={2}
+                    placeholder="Why We Recommend It (one short paragraph)"
+                    value={prod.whyRecommend || ""}
+                    onChange={(e) =>
+                      setProducts((prev) =>
+                        prev.map((item, i) =>
+                          i === idx ? { ...item, whyRecommend: e.target.value } : item
+                        )
                       )
                     }
                   />

@@ -73,6 +73,8 @@ export const productItemSchema = z.object({
   petHairSuitability: z.string().max(200).optional().nullable(),
   appVoiceSupport: z.string().max(200).optional().nullable(),
   bestFor: z.string().max(200).optional().nullable(),
+  keyFeatures: z.array(z.string().min(1).max(300)).max(12).optional().default([]),
+  whyRecommend: z.string().max(1000).optional().nullable(),
   pros: z.array(z.string().min(1)).optional().default([]),
   cons: z.array(z.string().min(1)).optional().default([]),
   specs: z.record(z.string(), z.string()).optional().default({}),
@@ -118,7 +120,14 @@ export const createPostInputSchema = z.object({
   faqs: z.array(faqItemSchema).optional().default([]),
 });
 
-export const updatePostInputSchema = createPostInputSchema.partial();
+// .partial() keeps .default()s, which would wipe products/faqs/categories
+// and reset status on PATCHes that omit them — override those four fields.
+export const updatePostInputSchema = createPostInputSchema.partial().extend({
+  categories: z.array(z.string().min(1).max(100)).optional(),
+  status: z.enum(POST_STATUSES).optional(),
+  products: z.array(productItemSchema).optional(),
+  faqs: z.array(faqItemSchema).optional(),
+});
 
 export const createCategoryInputSchema = z.object({
   name: z.string().min(2).max(100),

@@ -33,6 +33,8 @@ export interface SchemaProductItem {
   petHairSuitability?: string | null;
   appVoiceSupport?: string | null;
   bestFor?: string | null;
+  keyFeatures?: string[];
+  whyRecommend?: string | null;
   specs?: Record<string, string>;
 }
 

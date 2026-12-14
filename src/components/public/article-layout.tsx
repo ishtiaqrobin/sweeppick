@@ -61,6 +61,7 @@ export function ArticleLayout({
   }));
 
   const topPick = resolvedProducts[0];
+  const isRoundup = post.postType === "roundup" && resolvedProducts.length > 1;
   const baseUrl = siteUrl.replace(/\/+$/, "");
   const postFullUrl = buildPostUrl(
     { routePrefix: post.routePrefix, slug: post.slug },
@@ -243,7 +244,13 @@ export function ArticleLayout({
                           SweepPick Score: {(prod.editorialScore ?? prod.rating)?.toFixed(1)} / 5.0
                         </p>
                       )}
-                      <VacuumSpecList prod={prod} />
+                      <SpecChips prod={prod} />
+                      {prod.bestFor && (
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          <span className="font-semibold text-foreground">Best for:</span>{" "}
+                          {prod.bestFor}
+                        </p>
+                      )}
                     </div>
                     <div className="mt-4">
                       <AmazonButton
@@ -261,6 +268,85 @@ export function ArticleLayout({
           </section>
         )}
 
+        {isRoundup && (
+          <>
+            <section aria-label="Quick comparison of all picks" className="my-8 max-w-4xl">
+              <h2 className="mb-4 font-serif text-2xl font-bold text-foreground">
+                Quick Comparison: All {resolvedProducts.length} Picks
+              </h2>
+              <div className="overflow-x-auto rounded-xl border border-border">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="bg-secondary text-left">
+                      <th className="p-3 font-semibold">Pick</th>
+                      <th className="p-3 font-semibold">Badge</th>
+                      <th className="p-3 font-semibold">Best for</th>
+                      <th className="p-3 font-semibold"><span className="sr-only">Links</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {resolvedProducts.map((prod, idx) => (
+                      <tr key={`${prod.asin}-${idx}`} className="border-t border-border align-middle">
+                        <td className="p-3">
+                          <div className="flex items-center gap-3">
+                            {prod.imageUrl && (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={prod.imageUrl} alt={prod.imageAlt || prod.name} loading="lazy" decoding="async" className="h-12 w-[72px] shrink-0 rounded-md border border-border object-cover" />
+                            )}
+                            <span className="font-semibold text-foreground">
+                              {idx + 1}. {prod.name}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="p-3">
+                          <span className="inline-block rounded bg-accent px-2 py-0.5 text-[11px] font-bold text-accent-foreground">
+                            {prod.badge || `Pick #${idx + 1}`}
+                          </span>
+                        </td>
+                        <td className="p-3 text-muted-foreground">{prod.bestFor || "—"}</td>
+                        <td className="p-3">
+                          <div className="flex flex-col items-start gap-2">
+                            <a href={`#pick-${idx + 1}`} className="text-xs font-semibold text-primary hover:underline">
+                              Details ↓
+                            </a>
+                            <AmazonButton href={prod.resolvedUrl} asin={prod.asin} postId={post.id} placement="table" label="View on Amazon" compact />
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section aria-label="How we chose these picks" className="my-8 max-w-4xl rounded-xl border border-border bg-card p-6">
+              <h2 className="font-serif text-xl font-bold text-foreground">How We Chose These Picks</h2>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                Research-based, not hands-on testing: we compare manufacturer specifications
+                against owner-reported patterns, and flag where the two disagree.
+              </p>
+              <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+                {[
+                  "Navigation & mapping (LiDAR vs camera)",
+                  "Obstacle avoidance in cluttered rooms",
+                  "Suction & brush design for your floor types",
+                  "Dock functions: self-empty, mop wash & dry",
+                  "Battery, dustbin and maintenance effort",
+                  "Owner complaint patterns, not just praise",
+                ].map((criterion) => (
+                  <li key={criterion} className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                    <span>{criterion}</span>
+                  </li>
+                ))}
+              </ul>
+              <Link href="/guides/how-we-evaluate" className="mt-4 inline-block text-sm font-semibold text-primary hover:underline">
+                Read our full evaluation methodology →
+              </Link>
+            </section>
+          </>
+        )}
+
         {/* Mobile Collapsible TOC */}
         <TableOfContents items={toc} mobile />
 
@@ -268,6 +354,71 @@ export function ArticleLayout({
         <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_280px]">
           <div className="min-w-0">
             <InlineArticleBody html={runtimeHtml} postId={post.id} />
+
+            {isRoundup && (
+              <section aria-label="Our picks in detail" className="my-10 max-w-[72ch]">
+                <h2 className="mb-4 font-serif text-2xl font-bold text-foreground">
+                  Our Picks in Detail
+                </h2>
+                <div className="space-y-6">
+                  {resolvedProducts.map((prod, idx) => (
+                    <article
+                      key={`${prod.asin}-${idx}`}
+                      id={`pick-${idx + 1}`}
+                      className="scroll-mt-24 rounded-xl border border-border bg-card p-5"
+                    >
+                      <span className="inline-block rounded bg-accent px-2 py-0.5 text-[11px] font-bold text-accent-foreground">
+                        {prod.badge || `Pick #${idx + 1}`}
+                      </span>
+                      <h3 className="mt-2 font-serif text-xl font-bold leading-snug text-foreground">
+                        {idx + 1}. {prod.name}
+                      </h3>
+                      <div className="mt-4 grid gap-5 sm:grid-cols-[220px_minmax(0,1fr)]">
+                        <div>
+                          {prod.imageUrl && (
+                            <figure className="overflow-hidden rounded-lg border border-border bg-secondary">
+                              <div className="aspect-[16/10] w-full">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src={prod.imageUrl} alt={prod.imageAlt || prod.name} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                              </div>
+                            </figure>
+                          )}
+                          <SpecChips prod={prod} />
+                          <AmazonButton href={prod.resolvedUrl} asin={prod.asin} postId={post.id} placement="inline" className="mt-4 w-full" />
+                        </div>
+                        <div className="min-w-0">
+                          {prod.bestFor && (
+                            <p className="text-sm text-muted-foreground">
+                              <span className="font-semibold text-foreground">Best for:</span> {prod.bestFor}
+                            </p>
+                          )}
+                          {(prod.keyFeatures?.length ?? 0) > 0 && (
+                            <>
+                              <h4 className="mt-4 font-sans text-sm font-bold uppercase tracking-wide text-foreground">Key Features</h4>
+                              <ul className="mt-2 space-y-1.5 text-sm">
+                                {(prod.keyFeatures || []).map((feature, i) => (
+                                  <li key={i} className="flex items-start gap-2">
+                                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                                    <span>{feature}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </>
+                          )}
+                          <ProsConsGrid prod={prod} />
+                          {prod.whyRecommend && (
+                            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+                              <span className="font-semibold text-foreground">Why we recommend it: </span>
+                              {prod.whyRecommend}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            )}
 
             {/* 8. Structured Comparison Table (when multiple products exist) */}
             {resolvedProducts.length > 1 && (
@@ -326,9 +477,10 @@ export function ArticleLayout({
             )}
 
             {/* 9. Structured Pros & Cons (every pick that has them) */}
-            {resolvedProducts.some(
-              (p) => (p.pros?.length ?? 0) > 0 || (p.cons?.length ?? 0) > 0
-            ) && (
+            {!isRoundup &&
+              resolvedProducts.some(
+                (p) => (p.pros?.length ?? 0) > 0 || (p.cons?.length ?? 0) > 0
+              ) && (
               <section aria-label="Pros and cons" className="my-10 max-w-[72ch]">
                 <h2 className="mb-4 font-serif text-2xl font-bold text-foreground">
                   {resolvedProducts.length === 1
@@ -425,6 +577,38 @@ export function ArticleLayout({
                       </p>
                     </details>
                   ))}
+                </div>
+              </section>
+            )}
+
+            {isRoundup && topPick && (
+              <section aria-label="Final verdict" className="my-10 max-w-[72ch] rounded-xl border border-border border-l-4 border-l-primary bg-card p-6">
+                <p className="text-xs font-bold uppercase tracking-wider text-primary">
+                  Final Verdict · Our #1 Pick
+                </p>
+                <div className="mt-3 grid gap-5 sm:grid-cols-[220px_minmax(0,1fr)]">
+                  {topPick.imageUrl && (
+                    <figure className="overflow-hidden rounded-lg border border-border bg-secondary">
+                      <div className="aspect-[16/10] w-full">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={topPick.imageUrl} alt={topPick.imageAlt || topPick.name} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                      </div>
+                    </figure>
+                  )}
+                  <div>
+                    <h2 className="font-serif text-xl font-bold text-foreground">{topPick.name}</h2>
+                    {topPick.bestFor && (
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        <span className="font-semibold text-foreground">Best for:</span> {topPick.bestFor}
+                      </p>
+                    )}
+                    {(topPick.whyRecommend || post.verdictSummary) && (
+                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                        {topPick.whyRecommend || post.verdictSummary}
+                      </p>
+                    )}
+                    <AmazonButton href={topPick.resolvedUrl} asin={topPick.asin} postId={post.id} placement="final" className="mt-4" />
+                  </div>
                 </div>
               </section>
             )}
@@ -560,5 +744,65 @@ function VacuumSpecList({ prod }: { prod: SchemaProductItem }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+/** Spec chips (suction/navigation/dock/battery) for verdict + pick cards. */
+function SpecChips({ prod }: { prod: SchemaProductItem }) {
+  const chips: string[] = [];
+  if (prod.suctionPa) chips.push(`${prod.suctionPa.toLocaleString()} Pa`);
+  if (prod.navigationType) chips.push(prod.navigationType);
+  if (prod.dockFunctions?.length) chips.push(prod.dockFunctions.join(", "));
+  if (prod.batteryMinutes) chips.push(`${prod.batteryMinutes} min battery`);
+  if (chips.length === 0) return null;
+  return (
+    <div className="mt-3 flex flex-wrap gap-1.5">
+      {chips.map((chip) => (
+        <span key={chip} className="rounded-full border border-border bg-secondary px-2.5 py-0.5 text-[11px] font-medium text-foreground">
+          {chip}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** Pros/cons two-column grid used inside per-pick cards. */
+function ProsConsGrid({ prod }: { prod: SchemaProductItem }) {
+  if ((prod.pros?.length ?? 0) === 0 && (prod.cons?.length ?? 0) === 0) return null;
+  return (
+    <div className="abw-pros-cons mt-4">
+      {(prod.pros?.length ?? 0) > 0 && (
+        <div className="abw-pros-card">
+          <h4 className="mb-2.5 flex items-center gap-2 font-sans text-sm font-bold uppercase tracking-wide text-green-800 dark:text-green-300">
+            <CheckCircle2 className="h-4 w-4" />
+            <span>What We Like</span>
+          </h4>
+          <ul className="space-y-2 text-sm">
+            {(prod.pros || []).map((pro, i) => (
+              <li key={i} className="flex items-start gap-2">
+                <span className="mt-1 font-bold text-green-700 dark:text-green-400">+</span>
+                <span>{pro}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {(prod.cons?.length ?? 0) > 0 && (
+        <div className="abw-cons-card">
+          <h4 className="mb-2.5 flex items-center gap-2 font-sans text-sm font-bold uppercase tracking-wide text-red-800 dark:text-red-300">
+            <XCircle className="h-4 w-4" />
+            <span>Trade-Offs</span>
+          </h4>
+          <ul className="space-y-2 text-sm">
+            {(prod.cons || []).map((con, i) => (
+              <li key={i} className="flex items-start gap-2">
+                <span className="mt-1 font-bold text-red-700 dark:text-red-400">−</span>
+                <span>{con}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
   );
 }

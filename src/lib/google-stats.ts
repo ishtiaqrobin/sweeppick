@@ -88,15 +88,18 @@ export function base64UrlEncode(data: ArrayBuffer | Uint8Array | string): string
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
+export const GOOGLE_STATS_SCOPE =
+  "https://www.googleapis.com/auth/analytics.readonly https://www.googleapis.com/auth/webmasters.readonly";
+
 export function buildJwtClaims(
   clientEmail: string,
   tokenUri: string,
-  nowSec: number
+  nowSec: number,
+  scope: string = GOOGLE_STATS_SCOPE
 ): Record<string, unknown> {
   return {
     iss: clientEmail,
-    scope:
-      "https://www.googleapis.com/auth/analytics.readonly https://www.googleapis.com/auth/webmasters.readonly",
+    scope,
     aud: tokenUri,
     iat: nowSec,
     exp: nowSec + 3600,
@@ -114,12 +117,12 @@ function pemToArrayBuffer(pem: string): ArrayBuffer {
   return bytes.buffer;
 }
 
-async function mintAccessToken(sa: ServiceAccount): Promise<string> {
+async function mintAccessToken(sa: ServiceAccount, scope?: string): Promise<string> {
   const tokenUri = sa.token_uri || "https://oauth2.googleapis.com/token";
   const nowSec = Math.floor(Date.now() / 1000);
   const header = base64UrlEncode(JSON.stringify({ alg: "RS256", typ: "JWT" }));
   const claims = base64UrlEncode(
-    JSON.stringify(buildJwtClaims(sa.client_email, tokenUri, nowSec))
+    JSON.stringify(buildJwtClaims(sa.client_email, tokenUri, nowSec, scope))
   );
   const signingInput = `${header}.${claims}`;
 
@@ -356,4 +359,61 @@ export async function getGoogleStats(
   };
   if (stats.connected) await writeCache(db, stats);
   return stats;
+}
+
+
+/**
+ * TEMPORARY one-time workaround (2026-12-14): Google's UI rejects newly
+ * created service accounts in Search Console ("email not found" bug), so
+ * the service account verifies domain ownership itself via the Site
+ * Verification API (DNS TXT) and registers the property via sites.add.
+ * Remove this block + /api/admin/google-verify once GSC data flows.
+ */
+const VERIFY_SCOPE =
+  "https://www.googleapis.com/auth/siteverification https://www.googleapis.com/auth/webmasters";
+
+export async function googleVerifyStep(
+  env: GoogleStatsEnv,
+  action: "token" | "insert"
+): Promise<Record<string, unknown>> {
+  const sa = parseServiceAccount(env.GOOGLE_SERVICE_ACCOUNT_JSON);
+  if (!sa) throw new Error("GOOGLE_SERVICE_ACCOUNT_JSON secret missing/invalid.");
+  const siteUrl = env.GSC_SITE_URL || DEFAULT_GSC_SITE_URL;
+  const domain = siteUrl.replace(/^sc-domain:/, "");
+  const accessToken = await mintAccessToken(sa, VERIFY_SCOPE);
+  const headers = {
+    Authorization: `Bearer ${accessToken}`,
+    "Content-Type": "application/json",
+  };
+  const site = { type: "INET_DOMAIN", identifier: domain };
+
+  if (action === "token") {
+    const res = await fetch("https://www.googleapis.com/siteVerification/v1/token", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ verificationMethod: "DNS_TXT", site }),
+    });
+    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    return { step: "token", status: res.status, domain, token: data.token ?? null, error: data.error ?? null };
+  }
+
+  const insertRes = await fetch(
+    "https://www.googleapis.com/siteVerification/v1/webResource?verificationMethod=DNS_TXT",
+    { method: "POST", headers, body: JSON.stringify({ site }) }
+  );
+  const insertData = (await insertRes.json().catch(() => ({}))) as Record<string, unknown>;
+
+  const addRes = await fetch(
+    `https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(siteUrl)}`,
+    { method: "PUT", headers }
+  );
+  const addText = await addRes.text().catch(() => "");
+  return {
+    step: "insert",
+    domain,
+    insertStatus: insertRes.status,
+    insert: insertData,
+    sitesAddStatus: addRes.status,
+    sitesAddBody: addText.slice(0, 500),
+  };
 }

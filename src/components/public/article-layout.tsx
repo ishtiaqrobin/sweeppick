@@ -220,6 +220,18 @@ export function ArticleLayout({
                     className="flex flex-col justify-between rounded-lg border border-border bg-background p-4"
                   >
                     <div>
+                      {prod.imageUrl && (
+                        <div className="mb-3 aspect-[16/10] overflow-hidden rounded-md border border-border bg-secondary">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={prod.imageUrl}
+                            alt={prod.imageAlt || prod.name}
+                            loading="lazy"
+                            decoding="async"
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
+                      )}
                       <span className="inline-block rounded bg-accent px-2 py-0.5 text-[11px] font-bold text-accent-foreground">
                         {prod.badge || (idx === 0 ? "Best Overall" : `Pick #${idx + 1}`)}
                       </span>
@@ -338,6 +350,20 @@ export function ArticleLayout({
                             ) : null}
                           </h3>
                         )}
+                        {prod.imageUrl && (
+                          <figure className="mb-4 max-w-md overflow-hidden rounded-lg border border-border bg-secondary">
+                            <div className="aspect-[16/10] w-full">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={prod.imageUrl}
+                                alt={prod.imageAlt || prod.name}
+                                loading="lazy"
+                                decoding="async"
+                                className="h-full w-full object-cover"
+                              />
+                            </div>
+                          </figure>
+                        )}
                         <div className="abw-pros-cons">
                           {(prod.pros?.length ?? 0) > 0 && (
                             <div className="abw-pros-card">
@@ -449,6 +475,18 @@ export function ArticleLayout({
                   <h3 className="mt-1.5 font-serif text-lg font-bold text-foreground">
                     {topPick.name}
                   </h3>
+                  {topPick.imageUrl && (
+                    <div className="mt-3 aspect-[16/10] overflow-hidden rounded-md border border-border bg-secondary">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={topPick.imageUrl}
+                        alt={topPick.imageAlt || topPick.name}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                  )}
                   {(topPick.editorialScore ?? topPick.rating) && (
                     <p className="mt-1 font-mono text-xs text-muted-foreground tabular-nums">
                       SweepPick Score: {(topPick.editorialScore ?? topPick.rating)?.toFixed(1)} / 5.0

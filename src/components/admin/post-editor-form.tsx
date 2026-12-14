@@ -44,6 +44,7 @@ import { buildSeoChecklist } from "@/lib/seo-checklist";
 import { analyzeReadability } from "@/lib/readability";
 import { ImageInsertDialog } from "./editor-dialogs";
 import { PostHistoryPanel } from "./post-history-panel";
+import { ProductImageField } from "./product-image-field";
 import { SerpPreview } from "./serp-preview";
 import { TipTapHtmlEditor } from "./tiptap-editor";
 
@@ -320,7 +321,13 @@ export function PostEditorForm({
         ogImageUrl: ogImageUrl.trim() || null,
         rating: rating ? Number(rating) : null,
         verdictSummary: verdictSummary.trim() || null,
-        products: products.filter((p) => p.asin.trim() && p.name.trim()),
+        products: products
+          .filter((p) => p.asin.trim() && p.name.trim())
+          .map((p) => ({
+            ...p,
+            imageUrl: p.imageUrl?.trim() || null,
+            imageAlt: p.imageAlt?.trim() || null,
+          })),
         faqs: faqs.filter((f) => f.question.trim() && f.answer.trim()),
       };
 
@@ -798,6 +805,16 @@ export function PostEditorForm({
                       }
                     />
                   </div>
+                  <ProductImageField
+                    imageUrl={prod.imageUrl}
+                    imageAlt={prod.imageAlt}
+                    altFallback={prod.name}
+                    onChange={(patch) =>
+                      setProducts((prev) =>
+                        prev.map((item, i) => (i === idx ? { ...item, ...patch } : item))
+                      )
+                    }
+                  />
                   <div className="grid gap-3 sm:grid-cols-2">
                     <Textarea
                       rows={2}
@@ -1173,6 +1190,7 @@ interface CatalogProduct {
   brand: string | null;
   model: string | null;
   imageUrl: string | null;
+  imageAlt: string | null;
   suctionPa: number | null;
   navigationType: string | null;
   obstacleAvoidance: string | null;
@@ -1303,6 +1321,7 @@ function CatalogPickerDialog({
                     model: p.model,
                     badge: "",
                     imageUrl: p.imageUrl,
+                    imageAlt: p.imageAlt,
                     editorialScore: p.ourRating,
                     rating: p.ourRating,
                     suctionPa: p.suctionPa,

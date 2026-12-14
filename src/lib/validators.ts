@@ -57,6 +57,7 @@ export const productItemSchema = z.object({
   rating: z.number().min(1).max(5).optional().nullable(),
   editorialScore: z.number().min(1).max(5).optional().nullable(),
   imageUrl: httpUrlSchema.optional().nullable(),
+  imageAlt: z.string().max(250).optional().nullable(),
   affiliateUrl: httpUrlSchema.optional().nullable(),
   suctionPa: z.number().int().min(0).max(50000).optional().nullable(),
   navigationType: z.enum(NAVIGATION_TYPES).optional().nullable(),

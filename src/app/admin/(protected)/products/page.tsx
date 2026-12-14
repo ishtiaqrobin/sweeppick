@@ -9,6 +9,7 @@ import { Input, Label, Textarea } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useConfirmDialog } from "@/components/admin/confirm-dialog";
+import { ProductImageField } from "@/components/admin/product-image-field";
 import {
   Select,
   SelectContent,
@@ -55,6 +56,7 @@ export default function AdminManualProductsPage() {
     brand: "",
     model: "",
     imageUrl: "",
+    imageAlt: "",
     suctionPa: "",
     navigationType: "",
     obstacleAvoidance: "",
@@ -126,6 +128,7 @@ export default function AdminManualProductsPage() {
           brand: form.brand.trim() || null,
           model: form.model.trim() || null,
           imageUrl: form.imageUrl.trim() || null,
+          imageAlt: form.imageAlt.trim() || null,
           suctionPa: numOrNull(form.suctionPa),
           navigationType: form.navigationType || null,
           obstacleAvoidance: form.obstacleAvoidance.trim() || null,
@@ -151,7 +154,7 @@ export default function AdminManualProductsPage() {
         toast.error(data.error?.message || "Failed to save product.");
       } else {
         toast.success("Product saved.");
-        setForm((prev) => ({ ...prev, asin: "", asinUk: "", asinCa: "", title: "", ourVerdict: "", pros: "", cons: "" }));
+        setForm((prev) => ({ ...prev, asin: "", asinUk: "", asinCa: "", title: "", imageUrl: "", imageAlt: "", ourVerdict: "", pros: "", cons: "" }));
         setDockFunctions([]);
         setFloorTypes([]);
         await loadProducts();
@@ -336,10 +339,22 @@ export default function AdminManualProductsPage() {
                 <Label>App / Voice Support</Label>
                 <Input value={form.appVoiceSupport} onChange={set("appVoiceSupport")} placeholder="e.g. app maps, Alexa, Google" />
               </div>
-              <div className="space-y-1.5">
-                <Label>Own R2 Image URL</Label>
-                <Input value={form.imageUrl} onChange={set("imageUrl")} placeholder="https://media.sweeppick.com/..." />
-              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Product Image (own R2 / illustrative)</Label>
+              <ProductImageField
+                imageUrl={form.imageUrl || null}
+                imageAlt={form.imageAlt || null}
+                altFallback={form.title}
+                onChange={(patch) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    imageUrl: patch.imageUrl || "",
+                    imageAlt: patch.imageAlt || "",
+                  }))
+                }
+              />
             </div>
 
             <div className="grid gap-4 sm:grid-cols-3">
@@ -400,7 +415,11 @@ export default function AdminManualProductsPage() {
             )}
             {paged.map((item) => (
               <div key={item.asin} className="flex items-center justify-between py-3">
-                <div>
+                <div className="flex min-w-0 items-center">
+                  {item.imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={item.imageUrl} alt="" loading="lazy" className="mr-2.5 h-10 w-14 shrink-0 rounded border border-border bg-secondary object-cover" />
+                  ) : null}
                   <span className="mr-2.5 rounded bg-secondary px-2 py-0.5 font-mono text-xs font-semibold">
                     {item.asin}
                   </span>

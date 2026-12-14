@@ -13,6 +13,7 @@ export interface SchemaProductItem {
   rating?: number | null;
   editorialScore?: number | null;
   imageUrl?: string | null;
+  imageAlt?: string | null;
   affiliateUrl?: string | null;
   pros?: string[];
   cons?: string[];

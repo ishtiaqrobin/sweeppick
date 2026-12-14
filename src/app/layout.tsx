@@ -59,7 +59,7 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <ThemeProvider defaultTheme="system">{children}</ThemeProvider>
-        {/* <BackToTop /> */}
+        <BackToTop />
         {/* GA4 is env-driven only: set NEXT_PUBLIC_GA_MEASUREMENT_ID in
             Cloudflare vars to enable. No measurement ID lives in the repo. */}
         {process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ? (

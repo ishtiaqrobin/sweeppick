@@ -5,6 +5,8 @@ import { ArticleLayout } from "@/components/public/article-layout";
 import { getCloudflareEnv, createDb } from "@/db";
 import {
   getPublicPostByPrefixAndSlug,
+  listCategoriesWithPostCounts,
+  listPopularPostsWithCategory,
   listPublicPosts,
   listPublicPostsByCategorySlug,
 } from "@/db/queries/posts";
@@ -76,12 +78,19 @@ export async function renderIntentPostPage(routePrefix: RoutePrefix, slug: strin
 
   relatedPosts = relatedPosts.filter((p) => p.id !== post.id).slice(0, 3);
 
+  const [popularPosts, browseCategories] = await Promise.all([
+    listPopularPostsWithCategory(db, 5, post.id),
+    listCategoriesWithPostCounts(db),
+  ]);
+
   return (
     <ArticleLayout
       post={post}
       settings={settings}
       primaryCategory={primaryCategory}
       relatedPosts={relatedPosts}
+      popularPosts={popularPosts}
+      browseCategories={browseCategories}
       siteUrl={siteUrl}
     />
   );

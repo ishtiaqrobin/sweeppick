@@ -1,4 +1,4 @@
-import { and, desc, eq, lte, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, lte, or, sql } from "drizzle-orm";
 import type { AppDatabase } from "@/db";
 import {
   categories,
@@ -6,6 +6,7 @@ import {
   postRevisions,
   posts,
   redirects,
+  type CategoryRecord,
   type PostRecord,
   type PostRevisionRecord,
 } from "@/db/schema";
@@ -84,6 +85,56 @@ export async function listPopularPosts(
     .where(isPostPubliclyVisibleCondition(nowSec))
     .orderBy(desc(posts.viewCount), desc(posts.publishedAt), desc(posts.id))
     .limit(Math.min(limit, 50));
+}
+
+export interface PopularPostItem {
+  post: PostRecord;
+  categoryName: string | null;
+}
+
+/** Popular published posts with their first category name (sidebar). */
+export async function listPopularPostsWithCategory(
+  db: AppDatabase,
+  limit = 5,
+  excludePostId?: number
+): Promise<PopularPostItem[]> {
+  const popular = await listPopularPosts(db, limit + (excludePostId ? 1 : 0));
+  const filtered = popular.filter((p) => p.id !== excludePostId).slice(0, limit);
+  if (filtered.length === 0) return [];
+  const rows = await db
+    .select({ postId: postCategories.postId, categoryName: categories.name })
+    .from(postCategories)
+    .innerJoin(categories, eq(categories.id, postCategories.categoryId))
+    .where(inArray(postCategories.postId, filtered.map((p) => p.id)))
+    .orderBy(asc(categories.sortOrder), asc(categories.name));
+  const firstCategory = new Map<number, string>();
+  for (const row of rows) {
+    if (!firstCategory.has(row.postId)) firstCategory.set(row.postId, row.categoryName);
+  }
+  return filtered.map((post) => ({ post, categoryName: firstCategory.get(post.id) ?? null }));
+}
+
+export interface CategoryWithPostCount {
+  category: CategoryRecord;
+  postCount: number;
+}
+
+/** All categories with publicly-visible post counts (sidebar browse list). */
+export async function listCategoriesWithPostCounts(
+  db: AppDatabase,
+  nowSec: number = Math.floor(Date.now() / 1000)
+): Promise<CategoryWithPostCount[]> {
+  const rows = await db
+    .select({ category: categories, postCount: count(posts.id) })
+    .from(categories)
+    .leftJoin(postCategories, eq(postCategories.categoryId, categories.id))
+    .leftJoin(
+      posts,
+      and(eq(posts.id, postCategories.postId), isPostPubliclyVisibleCondition(nowSec))
+    )
+    .groupBy(categories.id)
+    .orderBy(asc(categories.sortOrder), asc(categories.name));
+  return rows.map((r) => ({ category: r.category, postCount: Number(r.postCount) }));
 }
 
 export async function listPublicPostsByCategorySlug(

@@ -4,7 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import type { CategoryRecord, PostRecord, SiteSettingsRecord } from "@/db/schema";
 import { applyAffiliateModeToHtml, buildAmazonUrl } from "@/lib/amazon-link";
 import type { FaqItem, TocItem } from "@/lib/post-processor";
-import { buildPostUrl } from "@/lib/routes";
+import { buildPostPath, buildPostUrl } from "@/lib/routes";
+import type { CategoryWithPostCount, PopularPostItem } from "@/db/queries/posts";
 import {
   buildPostJsonLdGraph,
   type BreadcrumbItem,
@@ -32,12 +33,16 @@ export function ArticleLayout({
   settings,
   primaryCategory,
   relatedPosts,
+  popularPosts = [],
+  browseCategories = [],
   siteUrl,
 }: {
   post: PostRecord;
   settings: SiteSettingsRecord;
   primaryCategory?: CategoryRecord | null;
   relatedPosts: PostRecord[];
+  popularPosts?: PopularPostItem[];
+  browseCategories?: CategoryWithPostCount[];
   siteUrl: string;
 }) {
   const toc = safeParseJson<TocItem[]>(post.tocJson, []);
@@ -347,9 +352,6 @@ export function ArticleLayout({
           </>
         )}
 
-        {/* Mobile Collapsible TOC */}
-        <TableOfContents items={toc} mobile />
-
         {/* 7. 2-Column Editorial Grid */}
         <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_280px]">
           <div className="min-w-0">
@@ -373,106 +375,62 @@ export function ArticleLayout({
                       <h3 className="mt-2 font-serif text-xl font-bold leading-snug text-foreground">
                         {idx + 1}. {prod.name}
                       </h3>
-                      <div className="mt-4 grid gap-5 sm:grid-cols-[220px_minmax(0,1fr)]">
-                        <div>
-                          {prod.imageUrl && (
-                            <figure className="overflow-hidden rounded-lg border border-border bg-secondary">
-                              <div className="aspect-[16/10] w-full">
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img src={prod.imageUrl} alt={prod.imageAlt || prod.name} loading="lazy" decoding="async" className="h-full w-full object-cover" />
-                              </div>
-                            </figure>
-                          )}
-                          <SpecChips prod={prod} />
-                          <AmazonButton href={prod.resolvedUrl} asin={prod.asin} postId={post.id} placement="inline" className="mt-4 w-full" />
-                        </div>
-                        <div className="min-w-0">
-                          {prod.bestFor && (
-                            <p className="text-sm text-muted-foreground">
-                              <span className="font-semibold text-foreground">Best for:</span> {prod.bestFor}
-                            </p>
-                          )}
-                          {(prod.keyFeatures?.length ?? 0) > 0 && (
-                            <>
-                              <h4 className="mt-4 font-sans text-sm font-bold uppercase tracking-wide text-foreground">Key Features</h4>
-                              <ul className="mt-2 space-y-1.5 text-sm">
-                                {(prod.keyFeatures || []).map((feature, i) => (
-                                  <li key={i} className="flex items-start gap-2">
-                                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                                    <span>{feature}</span>
-                                  </li>
-                                ))}
-                              </ul>
-                            </>
-                          )}
-                          <ProsConsGrid prod={prod} />
-                          {prod.whyRecommend && (
-                            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-                              <span className="font-semibold text-foreground">Why we recommend it: </span>
-                              {prod.whyRecommend}
-                            </p>
-                          )}
-                        </div>
-                      </div>
+                      {prod.imageUrl ? (
+                        <figure className="relative mt-4 overflow-hidden rounded-lg border border-border bg-secondary">
+                          <div className="aspect-[16/9] w-full">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={prod.imageUrl} alt={prod.imageAlt || prod.name} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                          </div>
+                          <AmazonButton
+                            href={prod.resolvedUrl}
+                            asin={prod.asin}
+                            postId={post.id}
+                            placement="inline"
+                            className="absolute bottom-3 right-3 shadow-lg"
+                          />
+                        </figure>
+                      ) : (
+                        <AmazonButton href={prod.resolvedUrl} asin={prod.asin} postId={post.id} placement="inline" className="mt-4" />
+                      )}
+                      <SpecChips prod={prod} />
+                      {prod.bestFor && (
+                        <p className="mt-4 text-sm text-muted-foreground">
+                          <span className="font-semibold text-foreground">Best for:</span> {prod.bestFor}
+                        </p>
+                      )}
+                      {(prod.keyFeatures?.length ?? 0) > 0 && (
+                        <>
+                          <h4 className="mt-4 font-sans text-sm font-bold uppercase tracking-wide text-foreground">Key Features</h4>
+                          <ul className="mt-2 space-y-1.5 text-sm">
+                            {(prod.keyFeatures || []).map((feature, i) => (
+                              <li key={i} className="flex items-start gap-2">
+                                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                                <span>{feature}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </>
+                      )}
+                      <ProsConsGrid prod={prod} />
+                      {prod.whyRecommend && (
+                        <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+                          <span className="font-semibold text-foreground">Why we recommend it: </span>
+                          {prod.whyRecommend}
+                        </p>
+                      )}
                     </article>
                   ))}
                 </div>
               </section>
             )}
 
-            {/* 8. Structured Comparison Table (when multiple products exist) */}
+            {/* 8. Structured Comparison Table (empty spec columns hidden) */}
             {resolvedProducts.length > 1 && (
               <section aria-label="Product comparison table" className="my-10 max-w-[72ch]">
                 <h2 className="mb-4 font-serif text-2xl font-bold text-foreground">
                   At-a-Glance Comparison
                 </h2>
-                <div className="abw-table-wrap">
-                  <table className="abw-table">
-                    <thead>
-                      <tr>
-                        <th>Model</th>
-                        <th>Award</th>
-                        <th>SweepPick Score</th>
-                        <th>Suction</th>
-                        <th>Navigation</th>
-                        <th>Dock</th>
-                        <th>Battery</th>
-                        <th>Retailer</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {resolvedProducts.map((prod) => (
-                        <tr key={prod.asin}>
-                          <td className="font-semibold">{prod.name}</td>
-                          <td>{prod.badge || "Recommended"}</td>
-                          <td className="font-mono tabular-nums">
-                            {(prod.editorialScore ?? prod.rating)
-                              ? `${(prod.editorialScore ?? prod.rating)?.toFixed(1)}/5`
-                              : "—"}
-                          </td>
-                          <td className="font-mono tabular-nums">
-                            {prod.suctionPa ? `${prod.suctionPa.toLocaleString()} Pa` : "—"}
-                          </td>
-                          <td>{prod.navigationType || "—"}</td>
-                          <td>{prod.dockFunctions?.length ? prod.dockFunctions.join(", ") : "—"}</td>
-                          <td className="font-mono tabular-nums">
-                            {prod.batteryMinutes ? `${prod.batteryMinutes} min` : "—"}
-                          </td>
-                          <td>
-                            <AmazonButton
-                              href={prod.resolvedUrl}
-                              asin={prod.asin}
-                              postId={post.id}
-                              placement="table"
-                              label="View on Amazon"
-                              compact
-                            />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <ComparisonTable products={resolvedProducts} postId={post.id} />
               </section>
             )}
 
@@ -646,10 +604,97 @@ export function ArticleLayout({
             </section>
           </div>
 
-          {/* Right Sticky Sidebar */}
-          <aside className="hidden lg:block">
-            <div className="sticky top-24 space-y-6">
+          {/* Sidebar: TOC, Popular Posts, Browse Categories, Best Overall.
+              Desktop right column; stacks below content on mobile. */}
+          <aside className="min-w-0">
+            <div className="space-y-6 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-1">
               <TableOfContents items={toc} />
+
+              {popularPosts.length > 0 && (
+                <section aria-label="Popular posts" className="rounded-xl border border-border bg-card p-5">
+                  <h2 className="border-b-2 border-foreground pb-2 text-xs font-bold uppercase tracking-wider text-foreground">
+                    Popular Posts
+                  </h2>
+                  <ol className="mt-4 space-y-4">
+                    {popularPosts.slice(0, 5).map(({ post: pop, categoryName }, idx) => {
+                      const href = buildPostPath({ routePrefix: pop.routePrefix, slug: pop.slug });
+                      const serial = String(idx + 1).padStart(2, "0");
+                      if (idx === 0) {
+                        return (
+                          <li key={pop.id}>
+                            <Link href={href} className="group block">
+                              <span className="relative block aspect-[16/9] overflow-hidden rounded-lg border border-border bg-secondary">
+                                {pop.featuredImageUrl ? (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img src={pop.featuredImageUrl} alt={pop.featuredImageAlt || pop.title} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                                ) : null}
+                                <span className="absolute left-2.5 top-2.5 rounded-md bg-primary px-2 py-0.5 text-xs font-extrabold text-primary-foreground">
+                                  {serial}
+                                </span>
+                              </span>
+                              {categoryName && (
+                                <span className="mt-3 block text-[11px] font-bold uppercase tracking-wider text-primary">
+                                  {categoryName}
+                                </span>
+                              )}
+                              <span className="mt-1 block font-serif text-base font-bold leading-snug text-foreground group-hover:text-primary">
+                                {pop.title}
+                              </span>
+                              <span className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                                <Clock className="h-3 w-3" /> {pop.readingTimeMin} min read
+                              </span>
+                            </Link>
+                          </li>
+                        );
+                      }
+                      return (
+                        <li key={pop.id}>
+                          <Link href={href} className="group flex items-center gap-3">
+                            <span className="text-sm font-extrabold text-primary">{serial}</span>
+                            <span className="block h-11 w-14 shrink-0 overflow-hidden rounded-md border border-border bg-secondary">
+                              {pop.featuredImageUrl ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={pop.featuredImageUrl} alt={pop.featuredImageAlt || pop.title} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                              ) : null}
+                            </span>
+                            <span className="min-w-0">
+                              <span className="block text-sm font-semibold leading-snug text-foreground group-hover:text-primary">
+                                {pop.title}
+                              </span>
+                              <span className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                                <Clock className="h-3 w-3" /> {pop.readingTimeMin} min read
+                              </span>
+                            </span>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </section>
+              )}
+
+              {browseCategories.length > 0 && (
+                <section aria-label="Browse categories" className="rounded-xl border border-border bg-card p-5">
+                  <h2 className="border-b-2 border-foreground pb-2 text-xs font-bold uppercase tracking-wider text-foreground">
+                    Browse Categories
+                  </h2>
+                  <ul className="mt-4 space-y-2">
+                    {browseCategories.map(({ category, postCount }) => (
+                      <li key={category.id}>
+                        <Link
+                          href={`/category/${category.slug}`}
+                          className="flex items-center justify-between gap-3 rounded-lg bg-secondary px-3 py-2 text-sm font-medium text-foreground transition-colors hover:text-primary"
+                        >
+                          <span>{category.name}</span>
+                          <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground tabular-nums">
+                            {postCount}
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
 
               {topPick && (
                 <div className="rounded-xl border border-border bg-card p-5">
@@ -803,6 +848,95 @@ function ProsConsGrid({ prod }: { prod: SchemaProductItem }) {
           </ul>
         </div>
       )}
+    </div>
+  );
+}
+
+
+type ResolvedProduct = SchemaProductItem & { resolvedUrl: string };
+
+/**
+ * At-a-Glance table: spec columns render only when at least one product has
+ * a value, so non-vacuum roundups never show a wall of "—" or push the
+ * Retailer button off-screen. Vacuum posts keep their spec columns.
+ */
+function ComparisonTable({
+  products,
+  postId,
+}: {
+  products: ResolvedProduct[];
+  postId: number;
+}) {
+  const columns: Array<{
+    label: string;
+    value: (p: ResolvedProduct) => string | null;
+    mono?: boolean;
+  }> = [
+    {
+      label: "SweepPick Score",
+      mono: true,
+      value: (p: ResolvedProduct) =>
+        (p.editorialScore ?? p.rating)
+          ? `${(p.editorialScore ?? p.rating)?.toFixed(1)}/5`
+          : null,
+    },
+    {
+      label: "Suction",
+      mono: true,
+      value: (p: ResolvedProduct) => (p.suctionPa ? `${p.suctionPa.toLocaleString()} Pa` : null),
+    },
+    { label: "Navigation", value: (p: ResolvedProduct) => p.navigationType || null },
+    {
+      label: "Dock",
+      value: (p: ResolvedProduct) => (p.dockFunctions?.length ? p.dockFunctions.join(", ") : null),
+    },
+    {
+      label: "Battery",
+      mono: true,
+      value: (p: ResolvedProduct) => (p.batteryMinutes ? `${p.batteryMinutes} min` : null),
+    },
+  ].filter((col) => products.some((p) => col.value(p) !== null));
+
+  return (
+    <div className="abw-table-wrap" style={{ margin: 0 }}>
+      <table className="abw-table">
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>Award</th>
+            <th>Best for</th>
+            {columns.map((col) => (
+              <th key={col.label}>{col.label}</th>
+            ))}
+            <th>Retailer</th>
+          </tr>
+        </thead>
+        <tbody>
+          {products.map((prod) => (
+            <tr key={prod.asin}>
+              <td className="font-semibold">{prod.name}</td>
+              <td>{prod.badge || "Recommended"}</td>
+              <td>{prod.bestFor || "—"}</td>
+              {columns.map((col) => (
+                <td key={col.label} className={col.mono ? "font-mono tabular-nums" : undefined}>
+                  {col.value(prod) ?? "—"}
+                </td>
+              ))}
+              <td>
+                <AmazonButton
+                  href={prod.resolvedUrl}
+                  asin={prod.asin}
+                  postId={postId}
+                  placement="table"
+                  label="View on Amazon"
+                  compact
+                  className="whitespace-nowrap"
+                />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

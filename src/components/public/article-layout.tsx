@@ -279,7 +279,12 @@ export function ArticleLayout({
               <h2 className="mb-4 font-serif text-2xl font-bold text-foreground">
                 Quick Comparison: All {resolvedProducts.length} Picks
               </h2>
-              <div className="max-w-full overflow-x-auto rounded-xl border border-border">
+              {/* `relative` is required: the `.sr-only` label below is
+                  `position: absolute`. Without a positioned ancestor it
+                  anchors to the initial containing block (the viewport),
+                  escapes this scroller, and widens the whole page on
+                  mobile (horizontal scroll). */}
+              <div className="relative max-w-full overflow-x-auto rounded-xl border border-border">
                 <table className="w-full min-w-[640px] text-sm">
                   <thead>
                     <tr className="bg-secondary text-left">

@@ -133,6 +133,22 @@
     overflow-x: clip;
   }
 
+  /*
+   * `overflow-x: clip` on <html>/<body> does NOT contain absolutely
+   * positioned descendants whose containing block is the initial
+   * containing block (the viewport). Such an element is laid out
+   * outside the clip rect and still expands the document scroll width
+   * — the classic cause of "mobile page scrolls sideways".
+   *
+   * Making <body> a containing block (`position: relative`) pulls those
+   * ICB-anchored absolutes inside the body box, where the clip applies.
+   * Body is full-width and static-flow, so this changes no layout, and
+   * `position: sticky`/`fixed` chrome is unaffected.
+   */
+  body {
+    position: relative;
+  }
+
   html {
     /*
      * Single anti-shift mechanism: always reserve the scrollbar gutter,
@@ -240,6 +256,10 @@ html body[data-scroll-locked] {
   max-width: 100%;
   min-width: 0;
   overflow-x: auto;
+  /* Containing block for any absolutely positioned descendant (e.g. an
+     `.sr-only` label inside a <th>). Without it such an element anchors
+     to the viewport, escapes this scroller, and widens the page. */
+  position: relative;
   margin: 1.75rem 0;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);

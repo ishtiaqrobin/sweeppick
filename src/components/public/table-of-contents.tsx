@@ -69,7 +69,7 @@ export function TableOfContents({
         )}
         <ChevronDown className="ml-auto h-4 w-4 shrink-0 text-muted-foreground" />
       </summary>
-      <nav aria-label="Table of contents" className="space-y-2">
+      <nav aria-label="Table of contents" className="mt-4 space-y-2 border-t border-border pt-4">
         {items.map((item) => {
           const isActive = activeId === item.id;
           return (

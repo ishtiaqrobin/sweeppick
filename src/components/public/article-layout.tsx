@@ -283,7 +283,7 @@ export function ArticleLayout({
                 <table className="w-full min-w-[640px] text-sm">
                   <thead>
                     <tr className="bg-secondary text-left">
-                      <th className="sticky left-0 z-10 bg-secondary p-3 font-semibold">Pick</th>
+                      <th className="p-3 font-semibold">Pick</th>
                       <th className="p-3 font-semibold">Badge</th>
                       <th className="p-3 font-semibold">Best for</th>
                       <th className="p-3 font-semibold"><span className="sr-only">Links</span></th>
@@ -292,7 +292,7 @@ export function ArticleLayout({
                   <tbody>
                     {resolvedProducts.map((prod, idx) => (
                       <tr key={`${prod.asin}-${idx}`} className="border-t border-border align-middle">
-                        <td className="sticky left-0 bg-card p-3">
+                        <td className="p-3">
                           <div className="flex items-center gap-3">
                             {prod.imageUrl && (
                               // eslint-disable-next-line @next/next/no-img-element
@@ -311,9 +311,6 @@ export function ArticleLayout({
                         <td className="p-3 text-muted-foreground">{prod.bestFor || "—"}</td>
                         <td className="p-3">
                           <div className="flex flex-col items-start gap-2">
-                            <a href={`#pick-${idx + 1}`} className="text-xs font-semibold text-primary hover:underline">
-                              Details ↓
-                            </a>
                             <AmazonButton href={prod.resolvedUrl} asin={prod.asin} postId={post.id} placement="table" label="View on Amazon" compact />
                           </div>
                         </td>
@@ -554,9 +551,9 @@ export function ArticleLayout({
                 <p className="text-xs font-bold uppercase tracking-wider text-primary">
                   Final Verdict · Our #1 Pick
                 </p>
-                <div className="mt-3 grid gap-5 sm:grid-cols-[220px_minmax(0,1fr)]">
+                <div className="mt-3 grid items-start gap-5 sm:grid-cols-[220px_minmax(0,1fr)]">
                   {topPick.imageUrl && (
-                    <figure className="overflow-hidden rounded-lg border border-border bg-secondary">
+                    <figure className="self-start overflow-hidden rounded-lg border border-border">
                       <div className="aspect-[16/10] w-full">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={topPick.imageUrl} alt={topPick.imageAlt || topPick.name} loading="lazy" decoding="async" className="h-full w-full object-cover" />

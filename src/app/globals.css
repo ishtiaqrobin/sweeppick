@@ -311,8 +311,8 @@ html body[data-scroll-locked] {
   color: var(--card-foreground);
 }
 
-/* Mobile tables: keep columns readable, scroll horizontally instead of
-   crushing text. First column stays visible while scrolling. */
+/* Mobile tables: keep columns readable; whole table scrolls horizontally
+   together instead of crushing text. */
 @media (max-width: 767px) {
   .abw-content .abw-table {
     display: block;
@@ -325,12 +325,6 @@ html body[data-scroll-locked] {
   }
   .abw-table th:first-child,
   .abw-table td:first-child {
-    position: sticky;
-    left: 0;
-    z-index: 1;
     min-width: 9.5rem;
-  }
-  .abw-table td:first-child {
-    background: var(--card);
   }
 }

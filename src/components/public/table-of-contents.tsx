@@ -7,8 +7,11 @@ import { cn } from "@/lib/utils";
 
 export function TableOfContents({
   items,
+  variant = "desktop",
 }: {
   items: TocItem[];
+  /** desktop: sidebar "ON THIS PAGE" card (lg+). mobile: "In This Guide" bar (<lg). */
+  variant?: "desktop" | "mobile";
 }) {
   const [activeId, setActiveId] = React.useState<string>(items[0]?.id ?? "");
 
@@ -39,21 +42,33 @@ export function TableOfContents({
 
   if (items.length === 0) return null;
 
-  // Collapsed by default on every device: "In This Guide (N sections)",
-  // expanding to the full On This Page list on click.
+  // Collapsed by default on every device, expanding on click. Desktop keeps
+  // the "ON THIS PAGE" card design; mobile shows the "In This Guide" bar.
+  const isMobile = variant === "mobile";
   return (
-    <details className="rounded-xl border border-border bg-card p-5">
+    <details
+      className={cn(
+        "rounded-xl border border-border bg-card",
+        isMobile ? "p-4 lg:hidden" : "hidden p-5 lg:block"
+      )}
+    >
       <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-foreground [&::-webkit-details-marker]:hidden">
-        <List className="h-4 w-4 text-primary" />
-        <span>
-          In This Guide{" "}
-          <span className="font-normal text-muted-foreground">({items.length} sections)</span>
-        </span>
-        <ChevronDown className="ml-auto h-4 w-4 text-muted-foreground" />
+        <List className="h-4 w-4 shrink-0 text-primary" />
+        {isMobile ? (
+          <span>
+            In This Guide{" "}
+            <span className="font-normal text-muted-foreground">({items.length} sections)</span>
+          </span>
+        ) : (
+          <span className="text-xs font-bold uppercase tracking-wider">
+            On This Page{" "}
+            <span className="font-normal normal-case tracking-normal text-muted-foreground">
+              ({items.length} sections)
+            </span>
+          </span>
+        )}
+        <ChevronDown className="ml-auto h-4 w-4 shrink-0 text-muted-foreground" />
       </summary>
-      <div className="mb-2 mt-4 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-        On This Page
-      </div>
       <nav aria-label="Table of contents" className="space-y-2">
         {items.map((item) => {
           const isActive = activeId === item.id;

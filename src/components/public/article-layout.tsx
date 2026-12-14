@@ -223,7 +223,7 @@ export function ArticleLayout({
                 {resolvedProducts.slice(0, 3).map((prod, idx) => (
                   <div
                     key={`${prod.asin}-${idx}`}
-                    className="flex flex-col justify-between rounded-lg border border-border bg-background p-4"
+                    className="flex min-w-0 flex-col justify-between rounded-lg border border-border bg-background p-4"
                   >
                     <div>
                       {prod.imageUrl && (
@@ -263,7 +263,7 @@ export function ArticleLayout({
                         asin={prod.asin}
                         postId={post.id}
                         placement="verdict"
-                        className="w-full"
+                        className="w-full whitespace-nowrap px-3 text-[13px] sm:px-5 sm:text-sm"
                       />
                     </div>
                   </div>
@@ -280,10 +280,10 @@ export function ArticleLayout({
                 Quick Comparison: All {resolvedProducts.length} Picks
               </h2>
               <div className="overflow-x-auto rounded-xl border border-border">
-                <table className="w-full text-sm">
+                <table className="w-full min-w-[640px] text-sm">
                   <thead>
                     <tr className="bg-secondary text-left">
-                      <th className="p-3 font-semibold">Pick</th>
+                      <th className="sticky left-0 z-10 bg-secondary p-3 font-semibold">Pick</th>
                       <th className="p-3 font-semibold">Badge</th>
                       <th className="p-3 font-semibold">Best for</th>
                       <th className="p-3 font-semibold"><span className="sr-only">Links</span></th>
@@ -292,7 +292,7 @@ export function ArticleLayout({
                   <tbody>
                     {resolvedProducts.map((prod, idx) => (
                       <tr key={`${prod.asin}-${idx}`} className="border-t border-border align-middle">
-                        <td className="p-3">
+                        <td className="sticky left-0 bg-card p-3">
                           <div className="flex items-center gap-3">
                             {prod.imageUrl && (
                               // eslint-disable-next-line @next/next/no-img-element
@@ -349,7 +349,17 @@ export function ArticleLayout({
                 Read our full evaluation methodology →
               </Link>
             </section>
+
+            <div className="my-8 max-w-4xl">
+              <TableOfContents items={toc} variant="mobile" />
+            </div>
           </>
+        )}
+
+        {!isRoundup && toc.length > 0 && (
+          <div className="my-8 max-w-4xl">
+            <TableOfContents items={toc} variant="mobile" />
+          </div>
         )}
 
         {/* 7. 2-Column Editorial Grid */}
@@ -386,7 +396,7 @@ export function ArticleLayout({
                             asin={prod.asin}
                             postId={post.id}
                             placement="inline"
-                            className="absolute bottom-3 right-3 shadow-lg"
+                            className="absolute bottom-3 right-3 min-h-[40px] px-3.5 py-2 text-xs shadow-lg sm:min-h-[46px] sm:px-5 sm:py-2.5 sm:text-sm"
                           />
                         </figure>
                       ) : (
@@ -606,64 +616,41 @@ export function ArticleLayout({
 
           {/* Sidebar: TOC, Popular Posts, Browse Categories, Best Overall.
               Desktop right column; stacks below content on mobile. */}
-          <aside className="min-w-0">
+          <aside className="hidden min-w-0 lg:block">
             <div className="space-y-6 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-1">
-              <TableOfContents items={toc} />
+              <TableOfContents items={toc} variant="desktop" />
 
               {popularPosts.length > 0 && (
                 <section aria-label="Popular posts" className="rounded-xl border border-border bg-card p-5">
                   <h2 className="border-b-2 border-foreground pb-2 text-xs font-bold uppercase tracking-wider text-foreground">
                     Popular Posts
                   </h2>
-                  <ol className="mt-4 space-y-4">
+                  <ol className="mt-4 space-y-5">
                     {popularPosts.slice(0, 5).map(({ post: pop, categoryName }, idx) => {
                       const href = buildPostPath({ routePrefix: pop.routePrefix, slug: pop.slug });
                       const serial = String(idx + 1).padStart(2, "0");
-                      if (idx === 0) {
-                        return (
-                          <li key={pop.id}>
-                            <Link href={href} className="group block">
-                              <span className="relative block aspect-[16/9] overflow-hidden rounded-lg border border-border bg-secondary">
-                                {pop.featuredImageUrl ? (
-                                  // eslint-disable-next-line @next/next/no-img-element
-                                  <img src={pop.featuredImageUrl} alt={pop.featuredImageAlt || pop.title} loading="lazy" decoding="async" className="h-full w-full object-cover" />
-                                ) : null}
-                                <span className="absolute left-2.5 top-2.5 rounded-md bg-primary px-2 py-0.5 text-xs font-extrabold text-primary-foreground">
-                                  {serial}
-                                </span>
-                              </span>
-                              {categoryName && (
-                                <span className="mt-3 block text-[11px] font-bold uppercase tracking-wider text-primary">
-                                  {categoryName}
-                                </span>
-                              )}
-                              <span className="mt-1 block font-serif text-base font-bold leading-snug text-foreground group-hover:text-primary">
-                                {pop.title}
-                              </span>
-                              <span className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-                                <Clock className="h-3 w-3" /> {pop.readingTimeMin} min read
-                              </span>
-                            </Link>
-                          </li>
-                        );
-                      }
                       return (
                         <li key={pop.id}>
-                          <Link href={href} className="group flex items-center gap-3">
-                            <span className="text-sm font-extrabold text-primary">{serial}</span>
-                            <span className="block h-11 w-14 shrink-0 overflow-hidden rounded-md border border-border bg-secondary">
+                          <Link href={href} className="group block">
+                            <span className="relative block aspect-[16/10] overflow-hidden rounded-lg border border-border bg-secondary">
                               {pop.featuredImageUrl ? (
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img src={pop.featuredImageUrl} alt={pop.featuredImageAlt || pop.title} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                               ) : null}
+                              <span className="absolute left-2.5 top-2.5 rounded-md bg-primary px-2 py-0.5 text-xs font-extrabold text-primary-foreground">
+                                {serial}
+                              </span>
                             </span>
-                            <span className="min-w-0">
-                              <span className="block text-sm font-semibold leading-snug text-foreground group-hover:text-primary">
-                                {pop.title}
+                            {categoryName && (
+                              <span className="mt-2.5 block text-[11px] font-bold uppercase tracking-wider text-primary">
+                                {categoryName}
                               </span>
-                              <span className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-                                <Clock className="h-3 w-3" /> {pop.readingTimeMin} min read
-                              </span>
+                            )}
+                            <span className="mt-1 block font-serif text-base font-bold leading-snug text-foreground group-hover:text-primary">
+                              {pop.title}
+                            </span>
+                            <span className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                              <Clock className="h-3 w-3" /> {pop.readingTimeMin} min read
                             </span>
                           </Link>
                         </li>
@@ -673,13 +660,13 @@ export function ArticleLayout({
                 </section>
               )}
 
-              {browseCategories.length > 0 && (
+              {browseCategories.some((c) => c.postCount > 0) && (
                 <section aria-label="Browse categories" className="rounded-xl border border-border bg-card p-5">
                   <h2 className="border-b-2 border-foreground pb-2 text-xs font-bold uppercase tracking-wider text-foreground">
                     Browse Categories
                   </h2>
                   <ul className="mt-4 space-y-2">
-                    {browseCategories.map(({ category, postCount }) => (
+                    {browseCategories.filter((c) => c.postCount > 0).map(({ category, postCount }) => (
                       <li key={category.id}>
                         <Link
                           href={`/category/${category.slug}`}
@@ -899,7 +886,7 @@ function ComparisonTable({
 
   return (
     <div className="abw-table-wrap" style={{ margin: 0 }}>
-      <table className="abw-table">
+      <table className="abw-table min-w-[640px]">
         <thead>
           <tr>
             <th>Model</th>

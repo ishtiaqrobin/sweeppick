@@ -31,7 +31,7 @@ export function StickyMobileCTA({
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 shadow-lg backdrop-blur-md lg:hidden">
       <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
             Our Top Pick
           </p>
@@ -44,7 +44,7 @@ export function StickyMobileCTA({
           placement="sticky"
           label="View on Amazon"
           compact
-          className="shrink-0"
+          className="shrink-0 whitespace-nowrap px-3"
         />
       </div>
     </div>

@@ -11,18 +11,21 @@ import {
 import { AffiliateDisclosure } from "@/components/public/affiliate-disclosure";
 import { PostCard } from "@/components/public/post-card";
 import { Badge } from "@/components/ui/badge";
-import { createDb, getCloudflareEnv } from "@/db";
+import { getDb, getCloudflareEnv, hasCloudflareDb } from "@/db";
 import {
   listCategoriesWithPostCounts,
   listPopularPosts,
   listPublicPosts,
 } from "@/db/queries/posts";
-import { getOrCreateSiteSettings } from "@/db/queries/settings";
+import { getSiteSettings } from "@/db/queries/settings";
 import { DEFAULT_CATEGORIES, SITE_DEFAULTS } from "@/lib/constants";
 import { buildOrganizationSchema, buildWebsiteSchema } from "@/lib/schema-jsonld";
 
-// ISR: publish/category changes call revalidatePath("/") so the homepage
-// refreshes on demand; the hourly window is just a backstop.
+// ISR: regenerated at runtime via the OpenNext memory queue (see
+// open-next.config.ts — without a queue, revalidation messages are
+// dropped and the build-time empty snapshot is served forever).
+// The 60s window bounds staleness; revalidatePath("/") on publish is
+// best-effort until a tag cache is configured.
 export const revalidate = 60;
 
 export default async function HomePage() {
@@ -35,26 +38,41 @@ export default async function HomePage() {
   let popularPosts: Awaited<ReturnType<typeof listPopularPosts>> = [];
   let latestPosts: Awaited<ReturnType<typeof listPublicPosts>> = [];
 
-  try {
-    const env = await getCloudflareEnv();
-    siteUrl = env.NEXT_PUBLIC_SITE_URL || SITE_DEFAULTS.defaultUrl;
-    const db = createDb(env.DB);
-    const [settings, cats, roundups, popular, recent] = await Promise.all([
-      getOrCreateSiteSettings(db),
-      listCategoriesWithPostCounts(db),
-      listPublicPosts(db, { routePrefix: "best", limit: 9 }),
-      listPopularPosts(db, 18),
-      listPublicPosts(db, { limit: 24 }),
-    ]);
-    siteName = settings.siteName || SITE_DEFAULTS.siteName;
-    tagline = settings.tagline || SITE_DEFAULTS.tagline;
-    disclosureText = settings.disclosureText || SITE_DEFAULTS.defaultDisclosure;
-    categories = cats;
-    featuredRoundups = roundups;
-    popularPosts = popular;
-    latestPosts = recent;
-  } catch {
-    // Graceful render if D1 has no data yet
+  // Build-time prerender has no D1 (stub binding); skip DB there and let
+  // runtime ISR regeneration populate. Each query settles independently
+  // so one failure cannot blank the whole homepage.
+  if (await hasCloudflareDb()) {
+    try {
+      const env = await getCloudflareEnv();
+      siteUrl = env.NEXT_PUBLIC_SITE_URL || SITE_DEFAULTS.defaultUrl;
+      const db = await getDb();
+      const [settingsR, catsR, roundupsR, popularR, recentR] =
+        await Promise.allSettled([
+          getSiteSettings(db),
+          listCategoriesWithPostCounts(db),
+          listPublicPosts(db, { routePrefix: "best", limit: 9 }),
+          listPopularPosts(db, 18),
+          listPublicPosts(db, { limit: 24 }),
+        ]);
+      if (settingsR.status === "fulfilled" && settingsR.value) {
+        siteName = settingsR.value.siteName || SITE_DEFAULTS.siteName;
+        tagline = settingsR.value.tagline || SITE_DEFAULTS.tagline;
+        disclosureText =
+          settingsR.value.disclosureText || SITE_DEFAULTS.defaultDisclosure;
+      } else if (settingsR.status === "rejected") {
+        console.error("[homepage] settings query failed:", settingsR.reason);
+      }
+      if (catsR.status === "fulfilled") categories = catsR.value;
+      else console.error("[homepage] categories query failed:", catsR.reason);
+      if (roundupsR.status === "fulfilled") featuredRoundups = roundupsR.value;
+      else console.error("[homepage] roundups query failed:", roundupsR.reason);
+      if (popularR.status === "fulfilled") popularPosts = popularR.value;
+      else console.error("[homepage] popular query failed:", popularR.reason);
+      if (recentR.status === "fulfilled") latestPosts = recentR.value;
+      else console.error("[homepage] latest query failed:", recentR.reason);
+    } catch (err) {
+      console.error("[homepage] failed to load homepage data:", err);
+    }
   }
 
   // A post appears in only one homepage section: Top Roundups first,

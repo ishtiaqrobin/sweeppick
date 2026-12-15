@@ -1,9 +1,9 @@
 export const SITE_DEFAULTS = {
-  siteName: "SweepPick",
+  siteName: "Sweep Pick",
   tagline: "Robot Vacuum & Smart Cleaning Picks",
   defaultUrl: "https://sweeppick.com",
   defaultMediaUrl: "https://media.sweeppick.com",
-  defaultAuthor: "SweepPick Editorial",
+  defaultAuthor: "Sweep Pick Editorial",
   defaultDisclosure: "As an Amazon Associate I earn from qualifying purchases.",
 } as const;
 

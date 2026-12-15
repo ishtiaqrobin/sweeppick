@@ -12,7 +12,7 @@ describe("SEO metadata & JSON-LD @graph", () => {
         excerpt: "Spec-verified comparison of 12 robot vacuums for pet hair.",
         updatedAt: 1_765_000_000,
       },
-      { siteName: "SweepPick", siteUrl: "https://sweeppick.com" }
+      { siteName: "Sweep Pick", siteUrl: "https://sweeppick.com" }
     );
 
     expect(meta.alternates?.canonical).toBe(
@@ -43,7 +43,7 @@ describe("SEO metadata & JSON-LD @graph", () => {
         faqs: [{ question: "Does it map multiple floors?", answer: "Yes, it stores multi-floor maps." }],
       },
       {
-        siteName: "SweepPick",
+        siteName: "Sweep Pick",
         siteUrl: "https://sweeppick.com",
         youtubeChannelUrl: "https://www.youtube.com/@sweeppick",
       },

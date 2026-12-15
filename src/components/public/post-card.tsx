@@ -57,7 +57,7 @@ export function PostCard({ post }: { post: PostRecord }) {
           {post.rating && (
             <span
               className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-primary tabular-nums"
-              title="SweepPick editorial score — not an Amazon rating"
+              title="Sweep Pick editorial score — not an Amazon rating"
             >
               <Award className="h-3.5 w-3.5" />
               {post.rating.toFixed(1)}/5

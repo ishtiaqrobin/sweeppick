@@ -555,7 +555,7 @@ export function PostEditorForm({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>SweepPick Editorial Score (1–5, not an Amazon rating)</Label>
+                  <Label>Sweep Pick Editorial Score (1–5, not an Amazon rating)</Label>
                   <Input
                     type="number"
                     step="0.1"
@@ -1034,7 +1034,7 @@ export function PostEditorForm({
                 <Input
                   value={seoTitle}
                   onChange={(e) => setSeoTitle(e.target.value)}
-                  placeholder="Leave blank to use Article Title | SweepPick"
+                  placeholder="Leave blank to use Article Title | Sweep Pick"
                 />
               </div>
 

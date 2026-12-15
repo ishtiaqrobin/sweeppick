@@ -113,7 +113,7 @@ export function buildSeoChecklist(input: SeoChecklistInput): SeoCheck[] {
       id: "internal-links",
       label: `Internal links (${internalLinks})`,
       pass: internalLinks >= 1,
-      hint: "Link to at least one related SweepPick post/category.",
+      hint: "Link to at least one related Sweep Pick post/category.",
     },
     {
       id: "external-links",

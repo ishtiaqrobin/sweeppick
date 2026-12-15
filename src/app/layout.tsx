@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     template: `%s | ${SITE_DEFAULTS.siteName}`,
   },
   description:
-    "SweepPick — robot vacuum and smart cleaning picks. Spec-verified reviews, comparisons, and guides for robot vacuums, cordless sticks, and wet-dry cleaners, with no prices or paid placements.",
+    "Sweep Pick — robot vacuum and smart cleaning picks. Spec-verified reviews, comparisons, and guides for robot vacuums, cordless sticks, and wet-dry cleaners, with no prices or paid placements.",
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",

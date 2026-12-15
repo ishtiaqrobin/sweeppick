@@ -47,7 +47,7 @@ export default function AdminLoginPage() {
           <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-primary-foreground">
             <RobotVacuum className="h-5 w-5" />
           </div>
-          <CardTitle className="font-serif text-2xl">SweepPick Editorial CMS</CardTitle>
+          <CardTitle className="font-serif text-2xl">Sweep Pick Editorial CMS</CardTitle>
           <CardDescription>Sign in with your administrator credentials</CardDescription>
         </CardHeader>
         <CardContent>

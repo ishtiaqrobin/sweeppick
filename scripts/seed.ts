@@ -6,7 +6,7 @@ import { hashPassword } from "../src/lib/auth";
 import { DEFAULT_CATEGORIES } from "../src/lib/constants";
 
 /**
- * Seeds SweepPick's foundation data only: site settings (with EMPTY Amazon
+ * Seeds Sweep Pick's foundation data only: site settings (with EMPTY Amazon
  * tags — set real tracking IDs later in Admin → Settings/Affiliate), the
  * admin user (from env, never hardcoded), and the 14 vacuum categories.
  * No sample posts or products are seeded.
@@ -34,7 +34,7 @@ async function main() {
 
   const statements: string[] = [
     `INSERT OR IGNORE INTO site_settings (id, site_name, tagline, amazon_tag_us, amazon_tag_uk, amazon_tag_ca, affiliate_mode, onelink_enabled, author_name, disclosure_text, updated_at)
-     VALUES (1, 'SweepPick', 'Robot Vacuum & Smart Cleaning Picks', '', '', '', 'active', 1, 'SweepPick Editorial', 'As an Amazon Associate I earn from qualifying purchases.', ${nowSec});`,
+     VALUES (1, 'Sweep Pick', 'Robot Vacuum & Smart Cleaning Picks', '', '', '', 'active', 1, 'Sweep Pick Editorial', 'As an Amazon Associate I earn from qualifying purchases.', ${nowSec});`,
     `INSERT OR IGNORE INTO admin_users (email, password_hash, created_at)
      VALUES ('${escapeSql(adminEmail)}', '${escapeSql(passwordHash)}', ${nowSec});`,
   ];

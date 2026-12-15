@@ -35,6 +35,12 @@
 			"bucket_name": "sweeppick-isr-cache"
 		}
 	],
+	"services": [
+		{
+			"binding": "WORKER_SELF_REFERENCE",
+			"service": "sweeppick"
+		}
+	],
 	"triggers": {
 		"crons": [
 			"*/15 * * * *",

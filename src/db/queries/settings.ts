@@ -31,6 +31,18 @@ export async function getOrCreateSiteSettings(
   return inserted;
 }
 
+/**
+ * Read-only settings for public/ISR rendering: never writes during a
+ * render (getOrCreate's insert has no place in a cache regeneration).
+ * Returns null pre-seed; callers fall back to SITE_DEFAULTS.
+ */
+export async function getSiteSettings(
+  db: AppDatabase
+): Promise<SiteSettingsRecord | null> {
+  const existing = await db.select().from(siteSettings).where(eq(siteSettings.id, 1)).get();
+  return existing ?? null;
+}
+
 export async function updateSiteSettings(
   db: AppDatabase,
   patch: Partial<Omit<typeof siteSettings.$inferInsert, "id">>,

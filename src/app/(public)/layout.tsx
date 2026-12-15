@@ -2,7 +2,7 @@ import { SiteFooter } from "@/components/public/site-footer";
 import { SiteHeader } from "@/components/public/site-header";
 import { getDb, hasCloudflareDb } from "@/db";
 import { listCategoriesWithPostCounts } from "@/db/queries/posts";
-import { getOrCreateSiteSettings } from "@/db/queries/settings";
+import { getSiteSettings } from "@/db/queries/settings";
 import { DEFAULT_CATEGORIES, SITE_DEFAULTS } from "@/lib/constants";
 
 export default async function PublicLayout({
@@ -24,17 +24,17 @@ export default async function PublicLayout({
       const db = await getDb();
       // Load independently so a failure in one query cannot blank out the other.
       const [settingsResult, categoriesResult] = await Promise.allSettled([
-        getOrCreateSiteSettings(db),
+        getSiteSettings(db),
         listCategoriesWithPostCounts(db),
       ]);
 
-      if (settingsResult.status === "fulfilled") {
+      if (settingsResult.status === "fulfilled" && settingsResult.value) {
         const settings = settingsResult.value;
         siteName = settings.siteName || SITE_DEFAULTS.siteName;
         tagline = settings.tagline || SITE_DEFAULTS.tagline;
         disclosureText = settings.disclosureText || SITE_DEFAULTS.defaultDisclosure;
         youtubeChannelUrl = settings.youtubeChannelUrl;
-      } else {
+      } else if (settingsResult.status === "rejected") {
         console.error("[public-layout] settings query failed:", settingsResult.reason);
       }
 

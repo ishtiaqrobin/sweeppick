@@ -1,4 +1,4 @@
-# SweepPick (`sweeppick.com`)
+# Sweep Pick (`sweeppick.com`)
 
 Robot Vacuum & Smart Cleaning Picks — an independent vacuum affiliate
 publication (robot-vacuum-first) built with **Next.js 16 App Router**,
@@ -13,8 +13,8 @@ Anthropic Serif/Sans are proprietary and are not used.
 ## Compliance rules baked in
 
 - **No Amazon prices, deals, availability, or Amazon star ratings anywhere.**
-  SweepPick has no Amazon Creators API account (`CREATORS_API_ENABLED=false`).
-  Scores shown are SweepPick's own editorial scores, labelled as such.
+  Sweep Pick has no Amazon Creators API account (`CREATORS_API_ENABLED=false`).
+  Scores shown are Sweep Pick's own editorial scores, labelled as such.
 - Affiliate disclosure is visible on the homepage, at the top of every
   article, and in the footer. Amazon links use `rel="nofollow sponsored noopener"`.
 - **Amazon tags live only in the database** (Admin → Settings / Affiliate),

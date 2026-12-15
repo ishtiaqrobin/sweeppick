@@ -2,7 +2,7 @@ import { z } from "zod";
 import { POST_STATUSES, POST_TYPES, ROUTE_PREFIXES } from "./constants";
 
 /**
- * Backup restore (merge-only): validates an exported SweepPick JSON backup
+ * Backup restore (merge-only): validates an exported Sweep Pick JSON backup
  * (GET /api/admin/backup shape) and plans a non-destructive merge —
  * upsert by natural key (category slug, product ASIN, post prefix+slug,
  * media r2Key, redirect fromPath), never delete anything.

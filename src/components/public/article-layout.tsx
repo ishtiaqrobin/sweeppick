@@ -150,7 +150,7 @@ export function ArticleLayout({
             {post.rating && (
               <span className="inline-flex items-center gap-1 rounded-md bg-accent px-2.5 py-0.5 font-mono text-xs font-semibold text-accent-foreground tabular-nums">
                 <Award className="h-3.5 w-3.5 text-primary" />
-                SweepPick Editorial Score: {post.rating.toFixed(1)} / 5.0 (not an Amazon rating)
+                Sweep Pick Editorial Score: {post.rating.toFixed(1)} / 5.0 (not an Amazon rating)
               </span>
             )}
           </div>
@@ -246,7 +246,7 @@ export function ArticleLayout({
                       </h2>
                       {(prod.editorialScore ?? prod.rating) && (
                         <p className="mt-1 font-mono text-xs text-muted-foreground tabular-nums">
-                          SweepPick Score: {(prod.editorialScore ?? prod.rating)?.toFixed(1)} / 5.0
+                          Sweep Pick Score: {(prod.editorialScore ?? prod.rating)?.toFixed(1)} / 5.0
                         </p>
                       )}
                       <SpecChips prod={prod} />
@@ -279,12 +279,7 @@ export function ArticleLayout({
               <h2 className="mb-4 font-serif text-2xl font-bold text-foreground">
                 Quick Comparison: All {resolvedProducts.length} Picks
               </h2>
-              {/* `relative` is required: the `.sr-only` label below is
-                  `position: absolute`. Without a positioned ancestor it
-                  anchors to the initial containing block (the viewport),
-                  escapes this scroller, and widens the whole page on
-                  mobile (horizontal scroll). */}
-              <div className="relative max-w-full overflow-x-auto rounded-xl border border-border">
+              <div className="max-w-full overflow-x-auto rounded-xl border border-border">
                 <table className="w-full min-w-[640px] text-sm">
                   <thead>
                     <tr className="bg-secondary text-left">
@@ -596,7 +591,7 @@ export function ArticleLayout({
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                 {settings.authorBio ||
-                  "SweepPick researches robot vacuums and smart cleaning gear spec-first — navigation, obstacle avoidance, suction, dock functions, and maintenance — so you can choose for your floors, pets, and home size without marketing hype."}
+                  "Sweep Pick researches robot vacuums and smart cleaning gear spec-first — navigation, obstacle avoidance, suction, dock functions, and maintenance — so you can choose for your floors, pets, and home size without marketing hype."}
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-4 text-xs font-semibold">
                 <Link href="/how-we-research" className="text-primary hover:underline">
@@ -707,7 +702,7 @@ export function ArticleLayout({
                   )}
                   {(topPick.editorialScore ?? topPick.rating) && (
                     <p className="mt-1 font-mono text-xs text-muted-foreground tabular-nums">
-                      SweepPick Score: {(topPick.editorialScore ?? topPick.rating)?.toFixed(1)} / 5.0
+                      Sweep Pick Score: {(topPick.editorialScore ?? topPick.rating)?.toFixed(1)} / 5.0
                     </p>
                   )}
                   <VacuumSpecList prod={topPick} />
@@ -862,7 +857,7 @@ function ComparisonTable({
     mono?: boolean;
   }> = [
     {
-      label: "SweepPick Score",
+      label: "Sweep Pick Score",
       mono: true,
       value: (p: ResolvedProduct) =>
         (p.editorialScore ?? p.rating)

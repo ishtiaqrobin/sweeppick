@@ -122,7 +122,7 @@ export const media = sqliteTable(
 
 export const siteSettings = sqliteTable("site_settings", {
   id: integer("id").primaryKey().default(1),
-  siteName: text("site_name").notNull().default("SweepPick"),
+  siteName: text("site_name").notNull().default("Sweep Pick"),
   tagline: text("tagline").default("Robot Vacuum & Smart Cleaning Picks"),
   logoUrl: text("logo_url"),
   amazonTagUs: text("amazon_tag_us").notNull().default(""),
@@ -133,7 +133,7 @@ export const siteSettings = sqliteTable("site_settings", {
     .default("active"),
   onelinkEnabled: integer("onelink_enabled").notNull().default(1),
   youtubeChannelUrl: text("youtube_channel_url"),
-  authorName: text("author_name").notNull().default("SweepPick Editorial"),
+  authorName: text("author_name").notNull().default("Sweep Pick Editorial"),
   authorBio: text("author_bio"),
   authorAvatarUrl: text("author_avatar_url"),
   indexnowKey: text("indexnow_key"),
@@ -146,7 +146,7 @@ export const siteSettings = sqliteTable("site_settings", {
 /**
  * Vacuum product entity. `asin` is the primary (US) ASIN; UK/CA ASINs are
  * stored separately because the same model often has different ASINs per
- * marketplace. `ourRating` is SweepPick's own editorial score — never an
+ * marketplace. `ourRating` is Sweep Pick's own editorial score — never an
  * Amazon star rating — and no price fields exist by design (Amazon
  * Associates rules: no static prices without the Creators API).
  */
@@ -180,7 +180,7 @@ export const manualProducts = sqliteTable(
     floorTypesJson: text("floor_types_json"),
     petHairSuitability: text("pet_hair_suitability"),
     appVoiceSupport: text("app_voice_support"),
-    // Editorial judgement (SweepPick's own, clearly labelled as such)
+    // Editorial judgement (Sweep Pick's own, clearly labelled as such)
     ourRating: real("our_rating"),
     ourVerdict: text("our_verdict"),
     prosJson: text("pros_json"),

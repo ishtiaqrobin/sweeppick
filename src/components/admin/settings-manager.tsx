@@ -47,7 +47,7 @@ export function SettingsManager({
   /** Server-rendered last-IndexNow-ping card, slotted in by the page. */
   indexNowStatus?: React.ReactNode;
 }) {
-  const [siteName, setSiteName] = React.useState("SweepPick");
+  const [siteName, setSiteName] = React.useState("Sweep Pick");
   const [tagline, setTagline] = React.useState("");
   const [amazonTagUs, setAmazonTagUs] = React.useState("");
   const [amazonTagUk, setAmazonTagUk] = React.useState("");
@@ -79,7 +79,7 @@ export function SettingsManager({
         const { settings } = (await sRes.json()) as {
           settings: Record<string, string | null | undefined>;
         };
-        setSiteName(settings.siteName || "SweepPick");
+        setSiteName(settings.siteName || "Sweep Pick");
         setTagline(settings.tagline || "");
         setAmazonTagUs(settings.amazonTagUs || "");
         setAmazonTagUk(settings.amazonTagUk || "");
@@ -189,7 +189,7 @@ export function SettingsManager({
       };
       const data = parsed.data;
       if (!data || typeof data !== "object") {
-        toast.error("Not a SweepPick backup file (missing data section).");
+        toast.error("Not a Sweep Pick backup file (missing data section).");
         return;
       }
       const count = (key: string) => (Array.isArray(data[key]) ? data[key].length : 0);

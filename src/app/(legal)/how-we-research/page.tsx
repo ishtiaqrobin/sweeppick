@@ -4,7 +4,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "How We Research Vacuums",
   description:
-    "SweepPick's spec-verified research method for robot vacuums and smart cleaning gear: manufacturer manuals, verified specifications, and honest labelling of what we have and have not measured.",
+    "Sweep Pick's spec-verified research method for robot vacuums and smart cleaning gear: manufacturer manuals, verified specifications, and honest labelling of what we have and have not measured.",
   alternates: { canonical: "/how-we-research" },
 };
 
@@ -13,7 +13,7 @@ export default function HowWeResearchPage() {
     <>
       <h1>How We Research Vacuums</h1>
       <p>
-        SweepPick is a research-first publication. Most of our recommendations are built by
+        Sweep Pick is a research-first publication. Most of our recommendations are built by
         verifying specifications against manufacturer manuals, official product pages, and
         retailer listings, then comparing models on the features that decide real-world results.
         We label claims honestly: a manufacturer-stated specification is never presented as our
@@ -46,7 +46,7 @@ export default function HowWeResearchPage() {
       </ul>
       <h2>3. Scoring</h2>
       <p>
-        SweepPick scores are our own editorial judgement out of 5, weighing verified specs,
+        Sweep Pick scores are our own editorial judgement out of 5, weighing verified specs,
         feature completeness for the category, maintenance burden, and known model weaknesses.
         They are <strong>not</strong> Amazon star ratings, and we do not display Amazon prices or
         deals.

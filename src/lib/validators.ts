@@ -43,7 +43,7 @@ const asinSchema = z
 
 /**
  * Vacuum product embedded in a post. `rating`/`editorialScore` is
- * SweepPick's own editorial score — never an Amazon star rating — and there
+ * Sweep Pick's own editorial score — never an Amazon star rating — and there
  * is deliberately no price field (Associates rules without Creators API).
  */
 export const productItemSchema = z.object({

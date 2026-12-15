@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Terms of Use",
-  description: "Terms of Use and content disclaimer for SweepPick.",
+  description: "Terms of Use and content disclaimer for Sweep Pick.",
   alternates: { canonical: "/terms" },
 };
 
@@ -11,12 +11,12 @@ export default function TermsPage() {
     <>
       <h1>Terms of Use</h1>
       <p>
-        By accessing SweepPick, you agree to these Terms of Use. All reviews, guides, and
+        By accessing Sweep Pick, you agree to these Terms of Use. All reviews, guides, and
         troubleshooting tutorials are provided for informational purposes.
       </p>
       <h2>1. Product Availability &amp; Pricing</h2>
       <p>
-        SweepPick does not display retailer prices. Product specifications, availability, and
+        Sweep Pick does not display retailer prices. Product specifications, availability, and
         pricing on third-party marketplaces such as Amazon change frequently. Always verify
         current pricing, voltage compatibility, warranty terms, and model revision on the
         retailer&apos;s page prior to purchase.
@@ -29,9 +29,9 @@ export default function TermsPage() {
       </p>
       <h2>3. Intellectual Property</h2>
       <p>
-        All original commentary, research, and written guides on SweepPick are protected by
+        All original commentary, research, and written guides on Sweep Pick are protected by
         copyright and may not be republished without written permission. Product names and brands
-        belong to their respective owners; SweepPick is not affiliated with or endorsed by them.
+        belong to their respective owners; Sweep Pick is not affiliated with or endorsed by them.
       </p>
     </>
   );

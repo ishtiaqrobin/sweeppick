@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
-  description: "Privacy Policy for SweepPick visitors across the United States, Canada, and the United Kingdom.",
+  description: "Privacy Policy for Sweep Pick visitors across the United States, Canada, and the United Kingdom.",
   alternates: { canonical: "/privacy-policy" },
 };
 
@@ -11,7 +11,7 @@ export default function PrivacyPolicyPage() {
     <>
       <h1>Privacy Policy</h1>
       <p>
-        SweepPick respects your privacy. We do not require visitor registration or sell personal
+        Sweep Pick respects your privacy. We do not require visitor registration or sell personal
         data.
       </p>
       <h2>1. Analytics</h2>

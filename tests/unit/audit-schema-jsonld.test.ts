@@ -10,10 +10,10 @@ import {
 } from "@/lib/schema-jsonld";
 
 const site = {
-  siteName: "SweepPick",
+  siteName: "Sweep Pick",
   siteUrl: "https://sweeppick.com",
   youtubeChannelUrl: "https://youtube.com/@sweeppick",
-  authorName: "SweepPick Editorial",
+  authorName: "Sweep Pick Editorial",
 };
 
 const basePost = {

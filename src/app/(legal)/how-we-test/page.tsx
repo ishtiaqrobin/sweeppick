@@ -4,7 +4,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "How We Research Vacuums",
   description:
-    "SweepPick's spec-verified research method for robot vacuums and smart cleaning gear.",
+    "Sweep Pick's spec-verified research method for robot vacuums and smart cleaning gear.",
   alternates: { canonical: "/how-we-research" },
   robots: { index: false, follow: true },
 };

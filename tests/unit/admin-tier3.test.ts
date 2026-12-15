@@ -77,7 +77,7 @@ describe("backup restore validation + merge plan", () => {
     data: {
       siteSettings: [
         {
-          siteName: "SweepPick",
+          siteName: "Sweep Pick",
           amazonTagUs: "sweeppick-20",
           amazonTagUk: "",
           amazonTagCa: "",

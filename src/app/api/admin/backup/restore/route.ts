@@ -73,7 +73,7 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return apiError(
       "VALIDATION_ERROR",
-      "Backup file does not match the SweepPick export format.",
+      "Backup file does not match the Sweep Pick export format.",
       422,
       parsed.error.flatten()
     );

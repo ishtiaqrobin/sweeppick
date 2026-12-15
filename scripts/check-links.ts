@@ -1,5 +1,5 @@
 /**
- * Broken-link checker for the SweepPick site.
+ * Broken-link checker for the Sweep Pick site.
  *
  * Usage:
  *   pnpm tsx scripts/check-links.ts                       # checks https://sweeppick.com

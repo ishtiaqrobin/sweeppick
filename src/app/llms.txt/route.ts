@@ -40,7 +40,7 @@ export async function GET(): Promise<Response> {
   const body = [
     `# ${SITE_DEFAULTS.siteName}`,
     "",
-    `> ${SITE_DEFAULTS.tagline}. Independent, spec-verified robot vacuum and smart cleaning reviews, comparisons, guides, and troubleshooting for the US, Canada, and UK. SweepPick scores are editorial scores, not Amazon ratings; no prices or deals are shown.`,
+    `> ${SITE_DEFAULTS.tagline}. Independent, spec-verified robot vacuum and smart cleaning reviews, comparisons, guides, and troubleshooting for the US, Canada, and UK. Sweep Pick scores are editorial scores, not Amazon ratings; no prices or deals are shown.`,
     "",
     "## Key pages",
     `- [About](${base}/about)`,

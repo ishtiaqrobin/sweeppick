@@ -9,7 +9,7 @@ export interface SchemaProductItem {
   asinCa?: string | null;
   name: string;
   badge?: string | null;
-  /** SweepPick editorial score — never an Amazon star rating. */
+  /** Sweep Pick editorial score — never an Amazon star rating. */
   rating?: number | null;
   editorialScore?: number | null;
   imageUrl?: string | null;

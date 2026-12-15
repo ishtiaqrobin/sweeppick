@@ -4,7 +4,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Editorial Policy",
   description:
-    "SweepPick editorial policy: independence, no paid placements, spec verification, corrections, and affiliate transparency.",
+    "Sweep Pick editorial policy: independence, no paid placements, spec verification, corrections, and affiliate transparency.",
   alternates: { canonical: "/editorial-policy" },
 };
 
@@ -14,7 +14,7 @@ export default function EditorialPolicyPage() {
       <h1>Editorial Policy</h1>
       <h2>Independence</h2>
       <p>
-        SweepPick recommendations are made by our editorial team. Brands and retailers cannot pay
+        Sweep Pick recommendations are made by our editorial team. Brands and retailers cannot pay
         for placement, ranking, or score changes, and affiliate commission rates do not influence
         which products we recommend.
       </p>
@@ -28,7 +28,7 @@ export default function EditorialPolicyPage() {
       <h2>Prices &amp; Ratings</h2>
       <p>
         We do not display Amazon prices, deals, availability, or Amazon star ratings. Scores on
-        SweepPick are our own editorial scores. Check the retailer for current price and stock.
+        Sweep Pick are our own editorial scores. Check the retailer for current price and stock.
       </p>
       <h2>Corrections</h2>
       <p>

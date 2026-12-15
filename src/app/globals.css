@@ -4,7 +4,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * SweepPick theme — owner's theme.css tokens (Anthropic-inspired palette):
+ * Sweep Pick theme — owner's theme.css tokens (Anthropic-inspired palette):
  * slate #141413, ivory #f0eee6 / #faf9f5, clay #d97757 / #c6613f,
  * oat #e3dacc, manilla #f5e3c7, cloud #b0aea5 / #87867f, stone #cccbc8.
  * Fonts are Newsreader (serif) + Inter (sans) via next/font; Anthropic

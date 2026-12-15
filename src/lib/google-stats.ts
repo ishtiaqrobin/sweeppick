@@ -8,7 +8,7 @@ import type { AppDatabase } from "@/db";
  * Required Worker secret: GOOGLE_SERVICE_ACCOUNT_JSON — the full JSON key
  * file contents of a service account. Its email must be added as Viewer on
  * the GA4 property and as a user on the Search Console property.
- * Optional: GA4_PROPERTY_ID (defaults to the SweepPick property),
+ * Optional: GA4_PROPERTY_ID (defaults to the Sweep Pick property),
  * GSC_SITE_URL (defaults to the domain property).
  *
  * Results are cached in site_meta for ~6h to save API quota. Numbers are

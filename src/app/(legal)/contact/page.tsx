@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Contact SweepPick",
+  title: "Contact Sweep Pick",
   description:
-    "Get in touch with the SweepPick editorial team for corrections, spec updates, or reader questions about robot vacuums and smart cleaning gear.",
+    "Get in touch with the Sweep Pick editorial team for corrections, spec updates, or reader questions about robot vacuums and smart cleaning gear.",
   alternates: { canonical: "/contact" },
 };
 
@@ -22,7 +22,7 @@ export default function ContactPage() {
       </p>
       <h2>Corrections</h2>
       <p>
-        If a specification on SweepPick is wrong, tell us the model and the correct value with a
+        If a specification on Sweep Pick is wrong, tell us the model and the correct value with a
         source (manual or manufacturer page) and we will verify and update the article, noting
         the change.
       </p>

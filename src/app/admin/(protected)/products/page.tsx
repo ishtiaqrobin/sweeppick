@@ -195,7 +195,7 @@ export default function AdminManualProductsPage() {
         <h1 className="font-serif text-3xl font-bold">Vacuum Product Catalog</h1>
         <p className="text-sm text-muted-foreground">
           Manual product records (no Amazon Creators API): your own R2 images, verified vacuum
-          specs, and SweepPick editorial scores. No prices and no Amazon star ratings are stored
+          specs, and Sweep Pick editorial scores. No prices and no Amazon star ratings are stored
           or shown.
         </p>
       </div>
@@ -363,7 +363,7 @@ export default function AdminManualProductsPage() {
                 <Input value={form.bestFor} onChange={set("bestFor")} placeholder="Best Overall" />
               </div>
               <div className="space-y-1.5">
-                <Label>SweepPick Editorial Score (1–5, not an Amazon rating)</Label>
+                <Label>Sweep Pick Editorial Score (1–5, not an Amazon rating)</Label>
                 <Input type="number" step="0.1" min="1" max="5" value={form.ourRating} onChange={set("ourRating")} />
               </div>
             </div>

@@ -16,7 +16,7 @@ export function SerpPreview({
   slug: string;
   routePrefix: RoutePrefix;
 }) {
-  const effectiveTitle = (seoTitle.trim() || `${title.trim() || "Untitled Guide"} | SweepPick`).trim();
+  const effectiveTitle = (seoTitle.trim() || `${title.trim() || "Untitled Guide"} | Sweep Pick`).trim();
   const effectiveDesc =
     description.trim() ||
     "Add a compelling 140–155 character meta description summarizing your hands-on test results and top pick.";

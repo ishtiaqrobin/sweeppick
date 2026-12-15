@@ -31,7 +31,7 @@ export default function AdminLoginPage() {
         return;
       }
 
-      toast.success("Welcome back to SweepPick CMS.");
+      toast.success("Welcome back to Sweep Pick CMS.");
       router.push("/admin");
       router.refresh();
     } catch {

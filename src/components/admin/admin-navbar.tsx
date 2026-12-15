@@ -23,7 +23,7 @@ function sectionTitle(pathname: string): string {
       ? pathname === item.prefix
       : pathname === item.prefix || pathname.startsWith(`${item.prefix}/`)
   ).sort((a, b) => b.prefix.length - a.prefix.length)[0];
-  return match?.title ?? "SweepPick CMS";
+  return match?.title ?? "Sweep Pick CMS";
 }
 
 /**

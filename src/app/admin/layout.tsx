@@ -4,7 +4,7 @@ import { AdminToaster } from "@/components/admin/admin-toaster";
 export const metadata: Metadata = {
   title: {
     default: "SweepPick Editorial CMS",
-    template: "%s | SweepPick CMS",
+    template: "%s | Sweep Pick CMS",
   },
   robots: {
     index: false,

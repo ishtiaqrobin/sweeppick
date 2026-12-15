@@ -69,7 +69,7 @@ export function AdminSidebar({
           <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
             <RobotVacuum className="h-4 w-4" />
           </span>
-          <span className="font-serif text-lg font-bold">SweepPick CMS</span>
+          <span className="font-serif text-lg font-bold">Sweep Pick CMS</span>
         </Link>
         <button
           type="button"

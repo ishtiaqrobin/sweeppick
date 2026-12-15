@@ -12,23 +12,25 @@ import { AffiliateDisclosure } from "@/components/public/affiliate-disclosure";
 import { PostCard } from "@/components/public/post-card";
 import { Badge } from "@/components/ui/badge";
 import { createDb, getCloudflareEnv } from "@/db";
-import { listCategories } from "@/db/queries/categories";
-import { listPopularPosts, listPublicPosts } from "@/db/queries/posts";
+import {
+  listCategoriesWithPostCounts,
+  listPopularPosts,
+  listPublicPosts,
+} from "@/db/queries/posts";
 import { getOrCreateSiteSettings } from "@/db/queries/settings";
 import { DEFAULT_CATEGORIES, SITE_DEFAULTS } from "@/lib/constants";
 import { buildOrganizationSchema, buildWebsiteSchema } from "@/lib/schema-jsonld";
 
-// The homepage reads live D1 data (categories, latest/popular posts).
-// Rendering it dynamically keeps nav in sync with the database and avoids
-// serving a stale ISR snapshot that predates the first seed.
-export const dynamic = "force-dynamic";
+// ISR: publish/category changes call revalidatePath("/") so the homepage
+// refreshes on demand; the hourly window is just a backstop.
+export const revalidate = 3600;
 
 export default async function HomePage() {
   let siteName: string = SITE_DEFAULTS.siteName;
   let tagline: string = SITE_DEFAULTS.tagline;
   let siteUrl: string = SITE_DEFAULTS.defaultUrl;
   let disclosureText: string = SITE_DEFAULTS.defaultDisclosure;
-  let categories: Awaited<ReturnType<typeof listCategories>> = [];
+  let categories: Awaited<ReturnType<typeof listCategoriesWithPostCounts>> = [];
   let featuredRoundups: Awaited<ReturnType<typeof listPublicPosts>> = [];
   let popularPosts: Awaited<ReturnType<typeof listPopularPosts>> = [];
   let latestPosts: Awaited<ReturnType<typeof listPublicPosts>> = [];
@@ -39,10 +41,10 @@ export default async function HomePage() {
     const db = createDb(env.DB);
     const [settings, cats, roundups, popular, recent] = await Promise.all([
       getOrCreateSiteSettings(db),
-      listCategories(db),
-      listPublicPosts(db, { routePrefix: "best", limit: 3 }),
-      listPopularPosts(db, 6),
-      listPublicPosts(db, { limit: 9 }),
+      listCategoriesWithPostCounts(db),
+      listPublicPosts(db, { routePrefix: "best", limit: 9 }),
+      listPopularPosts(db, 18),
+      listPublicPosts(db, { limit: 24 }),
     ]);
     siteName = settings.siteName || SITE_DEFAULTS.siteName;
     tagline = settings.tagline || SITE_DEFAULTS.tagline;
@@ -55,10 +57,33 @@ export default async function HomePage() {
     // Graceful render if D1 has no data yet
   }
 
+  // A post appears in only one homepage section: Top Roundups first,
+  // then Popular, then Latest.
+  const seenPostIds = new Set<number>();
+  const takeUnique = <T extends { id: number }>(posts: T[], limit: number): T[] => {
+    const out: T[] = [];
+    for (const post of posts) {
+      if (seenPostIds.has(post.id)) continue;
+      seenPostIds.add(post.id);
+      out.push(post);
+      if (out.length >= limit) break;
+    }
+    return out;
+  };
+  featuredRoundups = takeUnique(featuredRoundups, 3);
+  popularPosts = takeUnique(popularPosts, 6);
+  latestPosts = takeUnique(latestPosts, 9);
+
+  // Only categories with published posts; empty ones are thin pages.
+  const visibleCategories = categories
+    .filter((c) => c.postCount > 0)
+    .map((c) => c.category);
   const browseCategories =
-    categories.length > 0
-      ? categories
-      : DEFAULT_CATEGORIES.map((cat, idx) => ({
+    visibleCategories.length > 0
+      ? visibleCategories
+      : categories.length > 0
+        ? []
+        : DEFAULT_CATEGORIES.map((cat, idx) => ({
           id: -(idx + 1),
           name: cat.name,
           slug: cat.slug,
@@ -134,6 +159,7 @@ export default async function HomePage() {
       </section>
 
       {/* Browse Categories */}
+      {browseCategories.length > 0 && (
       <section className="mx-auto max-w-6xl px-4 pt-12 sm:px-6" aria-label="Browse categories">
         <div className="mb-6">
           <p className="text-xs font-bold uppercase tracking-wider text-primary">
@@ -162,6 +188,7 @@ export default async function HomePage() {
           ))}
         </div>
       </section>
+      )}
 
       {/* Featured Top Picks / Roundups */}
       {featuredRoundups.length > 0 && (
@@ -192,7 +219,7 @@ export default async function HomePage() {
               Popular Posts
             </p>
             <h2 className="mt-1 font-serif text-2xl font-bold text-foreground sm:text-3xl">
-              Most-Read Vacuum Guides
+              Latest Vacuum Guides
             </h2>
           </div>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

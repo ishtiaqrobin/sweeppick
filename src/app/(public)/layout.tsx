@@ -1,7 +1,7 @@
 import { SiteFooter } from "@/components/public/site-footer";
 import { SiteHeader } from "@/components/public/site-header";
 import { getDb, hasCloudflareDb } from "@/db";
-import { listCategories } from "@/db/queries/categories";
+import { listCategoriesWithPostCounts } from "@/db/queries/posts";
 import { getOrCreateSiteSettings } from "@/db/queries/settings";
 import { DEFAULT_CATEGORIES, SITE_DEFAULTS } from "@/lib/constants";
 
@@ -14,7 +14,8 @@ export default async function PublicLayout({
   let tagline: string = SITE_DEFAULTS.tagline;
   let disclosureText: string = SITE_DEFAULTS.defaultDisclosure;
   let youtubeChannelUrl: string | null = null;
-  let categories: Awaited<ReturnType<typeof listCategories>> = [];
+  let dbHasCategories = false;
+  let categories: Awaited<ReturnType<typeof listCategoriesWithPostCounts>>[number]["category"][] = [];
 
   // During `next build`'s static prerender pass there is no D1 binding, so skip
   // database access entirely instead of logging a wall of SQLITE_ERROR noise.
@@ -24,7 +25,7 @@ export default async function PublicLayout({
       // Load independently so a failure in one query cannot blank out the other.
       const [settingsResult, categoriesResult] = await Promise.allSettled([
         getOrCreateSiteSettings(db),
-        listCategories(db),
+        listCategoriesWithPostCounts(db),
       ]);
 
       if (settingsResult.status === "fulfilled") {
@@ -38,7 +39,13 @@ export default async function PublicLayout({
       }
 
       if (categoriesResult.status === "fulfilled") {
-        categories = categoriesResult.value;
+        // Header nav + footer only link categories that have published posts;
+        // empty categories are thin pages. Pre-seed fallback below still
+        // shows the taxonomy when the DB has no categories at all.
+        dbHasCategories = categoriesResult.value.length > 0;
+        categories = categoriesResult.value
+          .filter((c) => c.postCount > 0)
+          .map((c) => c.category);
       } else {
         console.error("[public-layout] categories query failed:", categoriesResult.reason);
       }
@@ -50,7 +57,7 @@ export default async function PublicLayout({
 
   // Pre-seed fallback so nav/footer render the vacuum taxonomy before the
   // first D1 seed; seeded rows take over as soon as they exist.
-  if (categories.length === 0) {
+  if (categories.length === 0 && !dbHasCategories) {
     categories = DEFAULT_CATEGORIES.map((cat, idx) => ({
       id: -(idx + 1),
       name: cat.name,

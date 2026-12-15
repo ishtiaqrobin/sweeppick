@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useConfirmDialog } from "@/components/admin/confirm-dialog";
+import { ChangePasswordCard } from "@/components/admin/change-password-card";
 
 interface BackupPreview {
   posts: number;
@@ -466,6 +467,8 @@ export function SettingsManager({
           </div>
         </CardContent>
       </Card>
+
+      <ChangePasswordCard />
 
       {/* Backup restore (merge-only) */}
       <Card>

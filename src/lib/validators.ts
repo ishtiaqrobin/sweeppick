@@ -144,6 +144,20 @@ export const adminLoginInputSchema = z.object({
   password: z.string().min(8).max(200),
 });
 
+export const changePasswordInputSchema = z
+  .object({
+    currentPassword: z.string().min(1).max(200),
+    newPassword: z
+      .string()
+      .min(12, "New password must be at least 12 characters.")
+      .max(200),
+    confirmPassword: z.string().min(1).max(200),
+  })
+  .refine((v) => v.newPassword === v.confirmPassword, {
+    message: "New password and confirmation do not match.",
+    path: ["confirmPassword"],
+  });
+
 export const affiliateToggleInputSchema = z.object({
   mode: z.enum(AFFILIATE_MODES),
   confirm: z.enum(["DISABLE", "ENABLE"]),

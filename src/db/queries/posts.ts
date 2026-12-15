@@ -13,6 +13,7 @@ import {
 import type { PostStatus, PostType, RoutePrefix } from "@/lib/constants";
 import { processPostHtml, type FaqItem } from "@/lib/post-processor";
 import { buildPostPath, routePrefixForPostType } from "@/lib/routes";
+import type { HowToStep } from "@/lib/post-template";
 import type { SchemaProductItem } from "@/lib/schema-jsonld";
 import { normalizePostSlug, resolveUniqueSlug } from "@/lib/slug";
 import {
@@ -180,6 +181,7 @@ export interface CreateOrUpdatePostParams {
   authorName?: string | null;
   products?: SchemaProductItem[];
   faqs?: FaqItem[];
+  howToSteps?: HowToStep[];
   sourceSoftware?: "manual" | "sweeppick_writer";
 }
 
@@ -235,6 +237,7 @@ export async function createProcessedPost(
       tocJson: JSON.stringify(processed.toc),
       faqJson: JSON.stringify(input.faqs ?? []),
       productsJson: JSON.stringify(input.products ?? []),
+      howToStepsJson: JSON.stringify(input.howToSteps ?? []),
       status,
       publishedAt,
       createdAt: nowSec,
@@ -434,6 +437,9 @@ export async function updateProcessedPost(
       ...(patch.faqs !== undefined ? { faqJson: JSON.stringify(patch.faqs) } : {}),
       ...(patch.products !== undefined
         ? { productsJson: JSON.stringify(patch.products) }
+        : {}),
+      ...(patch.howToSteps !== undefined
+        ? { howToStepsJson: JSON.stringify(patch.howToSteps) }
         : {}),
       status: nextStatus,
       publishedAt: nextPublishedAt,

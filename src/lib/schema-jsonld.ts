@@ -298,8 +298,28 @@ export function buildPostJsonLdGraph(
     });
   }
 
-  // FAQPage node
-  if (post.faqs && post.faqs.length > 0) {
+  // QAPage node for qa posts (first FAQ is the main question); FAQPage otherwise
+  if (post.postType === "qa" && post.faqs && post.faqs.length > 0) {
+    const main = post.faqs.find((f) => f.question?.trim() && f.answer?.trim());
+    if (main) {
+      graph.push({
+        "@type": "QAPage",
+        "@id": `${postUrl}#qapage`,
+        mainEntity: {
+          "@type": "Question",
+          name: main.question.trim(),
+          text: main.question.trim(),
+          answerCount: 1,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: main.answer.trim(),
+            url: postUrl,
+            author: { "@id": `${baseUrl}/about#author` },
+          },
+        },
+      });
+    }
+  } else if (post.faqs && post.faqs.length > 0) {
     const faqNode = buildFaqSchema(post.faqs);
     if (faqNode) graph.push(faqNode);
   }

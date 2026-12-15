@@ -89,6 +89,13 @@ export async function PATCH(
       normalized.faqs = [];
     }
   }
+  if (!normalized.howToSteps && typeof normalized.howToStepsJson === "string") {
+    try {
+      normalized.howToSteps = JSON.parse(normalized.howToStepsJson);
+    } catch {
+      normalized.howToSteps = [];
+    }
+  }
 
   const parsed = updatePostInputSchema.safeParse(normalized);
   if (!parsed.success) {

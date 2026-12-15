@@ -41,6 +41,7 @@ import type { SchemaProductItem } from "@/lib/schema-jsonld";
 import { normalizePostSlug } from "@/lib/slug";
 import { prepareImageForUpload } from "@/lib/image-client";
 import { buildSeoChecklist } from "@/lib/seo-checklist";
+import { parseHowToStepsText } from "@/lib/post-template";
 import { analyzeReadability } from "@/lib/readability";
 import { ImageInsertDialog } from "./editor-dialogs";
 import { PostHistoryPanel } from "./post-history-panel";
@@ -75,6 +76,7 @@ export interface PostEditorInitialData {
   updatedAt: number | null;
   products: SchemaProductItem[];
   faqs: FaqItem[];
+  howToStepsText: string;
 }
 
 function unixToLocalDatetimeValue(unixSec: number | null): string {
@@ -125,6 +127,7 @@ export function PostEditorForm({
     initialData?.products || []
   );
   const [faqs, setFaqs] = React.useState<FaqItem[]>(initialData?.faqs || []);
+  const [howToStepsText, setHowToStepsText] = React.useState(initialData?.howToStepsText || "");
   const [canonicalUrl, setCanonicalUrl] = React.useState(initialData?.canonicalUrl || "");
   const [noindex, setNoindex] = React.useState(Boolean(initialData?.noindex));
   const [ogImageUrl, setOgImageUrl] = React.useState(initialData?.ogImageUrl || "");
@@ -139,6 +142,17 @@ export function PostEditorForm({
   }>(null);
 
   const routePrefix = routePrefixForPostType(postType);
+  // Informational types hide products/score unless data already exists
+  // (kept intact in state/payload either way).
+  const isInformationalType = ["troubleshooting", "howto", "buying_guide", "info", "qa"].includes(postType);
+  const showProducts = !isInformationalType || products.length > 0 || rating !== "";
+  const showSteps = ["howto", "troubleshooting", "buying_guide"].includes(postType);
+  const verdictLabel =
+    postType === "troubleshooting"
+      ? "Quick Fix Summary (shown at the top)"
+      : isInformationalType
+        ? "Short Answer (shown at the top)"
+        : "Quick Verdict Summary";
 
   // ---- Autosave (localStorage only; zero server cost) ----
   const autosaveKey = `sweeppick:post-autosave:${initialData?.id ?? "new"}`;
@@ -147,12 +161,12 @@ export function PostEditorForm({
       title, slug, postType, status, scheduledLocal, excerpt, contentHtml,
       selectedCategoryIds, featuredImageUrl, featuredImageAlt, youtubeVideoId,
       seoTitle, seoDescription, focusKeyword, rating, verdictSummary,
-      canonicalUrl, noindex, ogImageUrl, products, faqs,
+      canonicalUrl, noindex, ogImageUrl, products, faqs, howToStepsText,
     }),
     [title, slug, postType, status, scheduledLocal, excerpt, contentHtml,
      selectedCategoryIds, featuredImageUrl, featuredImageAlt, youtubeVideoId,
      seoTitle, seoDescription, focusKeyword, rating, verdictSummary,
-     canonicalUrl, noindex, ogImageUrl, products, faqs]
+     canonicalUrl, noindex, ogImageUrl, products, faqs, howToStepsText]
   );
   const snapshotJson = JSON.stringify(snapshot);
   const [initialSnapshotJson, setInitialSnapshotJson] = React.useState(snapshotJson);
@@ -234,6 +248,7 @@ export function PostEditorForm({
     if (typeof d.ogImageUrl === "string") setOgImageUrl(d.ogImageUrl);
     if (Array.isArray(d.products)) setProducts(d.products);
     if (Array.isArray(d.faqs)) setFaqs(d.faqs);
+    if (typeof d.howToStepsText === "string") setHowToStepsText(d.howToStepsText);
     setEditorKey((k) => k + 1);
     setRestoreOffer(null);
     toast.success("Autosave restored. Review, then save.");
@@ -336,6 +351,7 @@ export function PostEditorForm({
               .filter(Boolean) as typeof p.dockFunctions,
           })),
         faqs: faqs.filter((f) => f.question.trim() && f.answer.trim()),
+        howToSteps: parseHowToStepsText(howToStepsText),
       };
 
       const endpoint = isEdit ? `/api/admin/posts/${initialData!.id}` : "/api/admin/posts";
@@ -520,8 +536,11 @@ export function PostEditorForm({
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="font-serif text-lg">
-                Quick Verdict & Structured Top Picks (JSON-LD + Cards)
+                {showProducts
+                  ? "Quick Verdict & Structured Top Picks (JSON-LD + Cards)"
+                  : verdictLabel}
               </CardTitle>
+              {showProducts && (
               <span className="flex gap-2">
                 <Button type="button" size="sm" variant="outline" onClick={() => setCatalogOpen(true)}>
                   <Library className="h-3.5 w-3.5" />
@@ -542,11 +561,12 @@ export function PostEditorForm({
                   <span>Add Product</span>
                 </Button>
               </span>
+              )}
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-[1fr_140px]">
+              <div className={showProducts ? "grid gap-4 sm:grid-cols-[1fr_140px]" : "grid gap-4"}>
                 <div className="space-y-1.5">
-                  <Label>Quick Verdict Summary</Label>
+                  <Label>{verdictLabel}</Label>
                   <Textarea
                     rows={2}
                     value={verdictSummary}
@@ -554,6 +574,7 @@ export function PostEditorForm({
                     placeholder="The Example Robot Vacuum X1 wins for pet owners thanks to LiDAR mapping and a tangle-free brush…"
                   />
                 </div>
+                {showProducts && (
                 <div className="space-y-1.5">
                   <Label>Sweep Pick Editorial Score (1–5, not an Amazon rating)</Label>
                   <Input
@@ -566,9 +587,10 @@ export function PostEditorForm({
                     placeholder="4.8"
                   />
                 </div>
+                )}
               </div>
 
-              {products.map((prod, idx) => (
+              {showProducts && products.map((prod, idx) => (
                 <div key={idx} className="space-y-3 rounded-lg border border-border bg-card/60 p-4">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold uppercase text-primary">
@@ -891,6 +913,30 @@ export function PostEditorForm({
               ))}
             </CardContent>
           </Card>
+
+          {/* Structured How-To / fix steps */}
+          {showSteps && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="font-serif text-lg">
+                  {postType === "troubleshooting" ? "Fix Steps" : "How-To Steps"} (numbered section{postType === "howto" ? " + HowTo schema" : ""})
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                <Label htmlFor="howto-steps">One step per line: Step title | step text</Label>
+                <Textarea
+                  id="howto-steps"
+                  rows={6}
+                  value={howToStepsText}
+                  onChange={(e) => setHowToStepsText(e.target.value)}
+                  placeholder={"Clean the charging contacts | Wipe both contacts with a dry microfiber cloth.\nReseat the robot | Place it on the dock until the charge light turns on."}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Lines without a | use the whole line as both title and text.
+                </p>
+              </CardContent>
+            </Card>
+          )}
 
           {/* Structured FAQs */}
           <Card>

@@ -1,5 +1,15 @@
 import Link from "next/link";
-import { Award, CheckCircle2, ChevronRight, Clock, XCircle } from "lucide-react";
+import {
+  Award,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  Lightbulb,
+  ListChecks,
+  Trophy,
+  Wrench,
+  XCircle,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { CategoryRecord, PostRecord, SiteSettingsRecord } from "@/db/schema";
 import { applyAffiliateModeToHtml, buildAmazonUrl } from "@/lib/amazon-link";
@@ -12,6 +22,14 @@ import {
   type SchemaProductItem,
 } from "@/lib/schema-jsonld";
 import { SITE_DEFAULTS } from "@/lib/constants";
+import {
+  categoryScorecard,
+  comparisonVerdict,
+  editorialScoreOf,
+  headToHeadRows,
+  productSpecRows,
+  type HowToStep,
+} from "@/lib/post-template";
 import { AffiliateDisclosure } from "./affiliate-disclosure";
 import { AmazonButton } from "./amazon-button";
 import { LiteYouTubeCard } from "./lite-youtube-card";
@@ -67,6 +85,28 @@ export function ArticleLayout({
 
   const topPick = resolvedProducts[0];
   const isRoundup = post.postType === "roundup" && resolvedProducts.length > 1;
+  const isReview = post.postType === "review" && resolvedProducts.length > 0;
+  const isComparison = post.postType === "comparison" && resolvedProducts.length > 1;
+  const isTroubleshooting = post.postType === "troubleshooting";
+  const isInformational = ["troubleshooting", "howto", "buying_guide", "info", "qa"].includes(
+    post.postType
+  );
+  const howToSteps = safeParseJson<HowToStep[]>(post.howToStepsJson, []).filter(
+    (s) => s?.name?.trim() && s?.text?.trim()
+  );
+  const verdict =
+    isComparison ? comparisonVerdict(resolvedProducts[0], resolvedProducts[1]) : null;
+  const winner =
+    verdict?.winnerIndex !== null && verdict?.winnerIndex !== undefined
+      ? resolvedProducts[verdict.winnerIndex]
+      : undefined;
+  // Disclosure only when affiliate links are actually on the page.
+  const hasAffiliateLinks =
+    resolvedProducts.length > 0 || /amazon\.[a-z.]+/i.test(runtimeHtml);
+  // Troubleshooting never gets a sales CTA, even with products attached.
+  const stickyPick = isTroubleshooting ? undefined : winner || topPick;
+  const sidebarPick = isTroubleshooting ? undefined : winner || topPick;
+  const finalPick = isComparison ? winner : isRoundup || isReview ? topPick : undefined;
   const baseUrl = siteUrl.replace(/\/+$/, "");
   const postFullUrl = buildPostUrl(
     { routePrefix: post.routePrefix, slug: post.slug },
@@ -100,6 +140,7 @@ export function ArticleLayout({
         affiliateUrl: p.resolvedUrl,
       })),
       faqs,
+      howToSteps,
     },
     {
       siteName: settings.siteName || SITE_DEFAULTS.siteName,
@@ -136,8 +177,10 @@ export function ArticleLayout({
           <span className="min-w-0 truncate font-medium text-foreground">{post.title}</span>
         </nav>
 
-        {/* 2. Mandatory FTC + Amazon Disclosure Bar */}
-        <AffiliateDisclosure text={settings.disclosureText} className="mb-6" />
+        {/* 2. FTC + Amazon disclosure — only when affiliate links are present */}
+        {hasAffiliateLinks && (
+          <AffiliateDisclosure text={settings.disclosureText} className="mb-6" />
+        )}
 
         {/* 3. Article Header */}
         <header className="max-w-4xl">
@@ -201,76 +244,101 @@ export function ArticleLayout({
           </div>
         )}
 
-        {/* 6. Above-the-Fold Quick Verdict & Top Picks */}
-        {(post.verdictSummary || resolvedProducts.length > 0) && (
-          <section
-            aria-label="Quick verdict and top picks"
-            className="my-8 max-w-4xl rounded-xl border border-border border-l-4 border-l-primary bg-card p-6 shadow-xs"
-          >
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
-              <Award className="h-4 w-4" />
-              <span>The Quick Verdict</span>
-            </div>
-
-            {post.verdictSummary && (
-              <p className="mt-2 text-base leading-relaxed text-foreground">
-                {post.verdictSummary}
-              </p>
-            )}
-
-            {resolvedProducts.length > 0 && (
-              <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {resolvedProducts.slice(0, 3).map((prod, idx) => (
-                  <div
-                    key={`${prod.asin}-${idx}`}
-                    className="flex min-w-0 flex-col justify-between rounded-lg border border-border bg-background p-4"
-                  >
-                    <div>
-                      {prod.imageUrl && (
-                        <div className="mb-3 aspect-[16/10] overflow-hidden rounded-md border border-border bg-secondary">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={prod.imageUrl}
-                            alt={prod.imageAlt || prod.name}
-                            loading="lazy"
-                            decoding="async"
-                            className="h-full w-full object-cover"
-                          />
-                        </div>
-                      )}
-                      <span className="inline-block rounded bg-accent px-2 py-0.5 text-[11px] font-bold text-accent-foreground">
-                        {prod.badge || (idx === 0 ? "Best Overall" : `Pick #${idx + 1}`)}
-                      </span>
-                      <h2 className="mt-2 font-serif text-lg font-bold leading-snug text-foreground">
-                        {prod.name}
-                      </h2>
-                      {(prod.editorialScore ?? prod.rating) && (
-                        <p className="mt-1 font-mono text-xs text-muted-foreground tabular-nums">
-                          Sweep Pick Score: {(prod.editorialScore ?? prod.rating)?.toFixed(1)} / 5.0
-                        </p>
-                      )}
-                      <SpecChips prod={prod} />
-                      {prod.bestFor && (
-                        <p className="mt-2 text-xs text-muted-foreground">
-                          <span className="font-semibold text-foreground">Best for:</span>{" "}
-                          {prod.bestFor}
-                        </p>
-                      )}
-                    </div>
-                    <div className="mt-4">
-                      <AmazonButton
-                        href={prod.resolvedUrl}
-                        asin={prod.asin}
-                        postId={post.id}
-                        placement="verdict"
-                        className="w-full whitespace-nowrap px-3 text-[13px] sm:px-5 sm:text-sm"
-                      />
-                    </div>
-                  </div>
-                ))}
+        {/* 6. Above-the-fold box, per post type */}
+        {isComparison && verdict ? (
+          <section aria-label="Comparison winner" className="my-8 max-w-4xl">
+            <div className="rounded-xl border border-border border-l-4 border-l-primary bg-card p-6 shadow-xs">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
+                <Trophy className="h-4 w-4" />
+                <span>{winner ? `Our Winner: ${winner.name}` : "It Depends on Your Home"}</span>
               </div>
-            )}
+              <p className="mt-2 text-base leading-relaxed text-foreground">{verdict.reason}</p>
+              {post.verdictSummary && (
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  {post.verdictSummary}
+                </p>
+              )}
+            </div>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              {resolvedProducts.slice(0, 2).map((prod, idx) => (
+                <VerdictProductCard
+                  key={`${prod.asin}-${idx}`}
+                  prod={prod}
+                  postId={post.id}
+                  badgeFallback={idx === 0 ? "Contender A" : "Contender B"}
+                  highlight={verdict.winnerIndex === idx}
+                />
+              ))}
+            </div>
           </section>
+        ) : isInformational ? (
+          (post.verdictSummary || (!isTroubleshooting && resolvedProducts.length > 0)) && (
+            <section
+              aria-label={isTroubleshooting ? "Quick fix" : "Short answer"}
+              className="my-8 max-w-4xl rounded-xl border border-border border-l-4 border-l-primary bg-card p-6 shadow-xs"
+            >
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
+                {isTroubleshooting ? <Wrench className="h-4 w-4" /> : <Lightbulb className="h-4 w-4" />}
+                <span>{isTroubleshooting ? "Quick Fix" : "Short Answer"}</span>
+              </div>
+              {post.verdictSummary && (
+                <p className="mt-2 text-base leading-relaxed text-foreground">
+                  {post.verdictSummary}
+                </p>
+              )}
+              {!isTroubleshooting && resolvedProducts.length > 0 && (
+                <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {resolvedProducts.slice(0, 3).map((prod, idx) => (
+                    <VerdictProductCard
+                      key={`${prod.asin}-${idx}`}
+                      prod={prod}
+                      postId={post.id}
+                      badgeFallback={idx === 0 ? "Best Overall" : `Pick #${idx + 1}`}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+          )
+        ) : (
+          (post.verdictSummary || resolvedProducts.length > 0) && (
+            <section
+              aria-label="Quick verdict and top picks"
+              className="my-8 max-w-4xl rounded-xl border border-border border-l-4 border-l-primary bg-card p-6 shadow-xs"
+            >
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
+                <Award className="h-4 w-4" />
+                <span>The Quick Verdict</span>
+              </div>
+              {post.verdictSummary && (
+                <p className="mt-2 text-base leading-relaxed text-foreground">
+                  {post.verdictSummary}
+                </p>
+              )}
+              {resolvedProducts.length > 0 && (
+                <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {(isReview ? resolvedProducts.slice(0, 1) : resolvedProducts.slice(0, 3)).map(
+                    (prod, idx) => (
+                      <VerdictProductCard
+                        key={`${prod.asin}-${idx}`}
+                        prod={prod}
+                        postId={post.id}
+                        badgeFallback={idx === 0 ? "Best Overall" : `Pick #${idx + 1}`}
+                      />
+                    )
+                  )}
+                </div>
+              )}
+            </section>
+          )
+        )}
+
+        {isReview && topPick && (
+          <KeyTakeawaysBox
+            verdictSummary={post.verdictSummary}
+            hero={topPick}
+            alternatives={resolvedProducts.slice(1)}
+          />
         )}
 
         {isRoundup && (
@@ -371,68 +439,69 @@ export function ArticleLayout({
                 </h2>
                 <div className="space-y-6">
                   {resolvedProducts.map((prod, idx) => (
-                    <article
+                    <PickCard
                       key={`${prod.asin}-${idx}`}
+                      prod={prod}
+                      postId={post.id}
                       id={`pick-${idx + 1}`}
-                      className="scroll-mt-24 rounded-xl border border-border bg-card p-5"
-                    >
-                      <span className="inline-block rounded bg-accent px-2 py-0.5 text-[11px] font-bold text-accent-foreground">
-                        {prod.badge || `Pick #${idx + 1}`}
-                      </span>
-                      <h3 className="mt-2 font-serif text-xl font-bold leading-snug text-foreground">
-                        {idx + 1}. {prod.name}
-                      </h3>
-                      {prod.imageUrl ? (
-                        <figure className="relative mt-4 overflow-hidden rounded-lg border border-border bg-secondary">
-                          <div className="aspect-[16/9] w-full">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={prod.imageUrl} alt={prod.imageAlt || prod.name} loading="lazy" decoding="async" className="h-full w-full object-cover" />
-                          </div>
-                          <AmazonButton
-                            href={prod.resolvedUrl}
-                            asin={prod.asin}
-                            postId={post.id}
-                            placement="inline"
-                            className="absolute bottom-3 right-3 min-h-[40px] px-3.5 py-2 text-xs shadow-lg sm:min-h-[46px] sm:px-5 sm:py-2.5 sm:text-sm"
-                          />
-                        </figure>
-                      ) : (
-                        <AmazonButton href={prod.resolvedUrl} asin={prod.asin} postId={post.id} placement="inline" className="mt-4" />
-                      )}
-                      <SpecChips prod={prod} />
-                      {prod.bestFor && (
-                        <p className="mt-4 text-sm text-muted-foreground">
-                          <span className="font-semibold text-foreground">Best for:</span> {prod.bestFor}
-                        </p>
-                      )}
-                      {(prod.keyFeatures?.length ?? 0) > 0 && (
-                        <>
-                          <h4 className="mt-4 font-sans text-sm font-bold uppercase tracking-wide text-foreground">Key Features</h4>
-                          <ul className="mt-2 space-y-1.5 text-sm">
-                            {(prod.keyFeatures || []).map((feature, i) => (
-                              <li key={i} className="flex items-start gap-2">
-                                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                                <span>{feature}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </>
-                      )}
-                      <ProsConsGrid prod={prod} />
-                      {prod.whyRecommend && (
-                        <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-                          <span className="font-semibold text-foreground">Why we recommend it: </span>
-                          {prod.whyRecommend}
-                        </p>
-                      )}
-                    </article>
+                      badgeFallback={`Pick #${idx + 1}`}
+                      heading={`${idx + 1}. ${prod.name}`}
+                    />
                   ))}
                 </div>
               </section>
             )}
 
+            {/* Review: full specs, hero card, alternatives */}
+            {isReview && topPick && (
+              <>
+                <SpecTable prod={topPick} />
+                <section aria-label="Review details" className="my-10 max-w-[72ch]">
+                  <PickCard
+                    prod={topPick}
+                    postId={post.id}
+                    badgeFallback="Reviewed"
+                    heading={topPick.name}
+                  />
+                </section>
+                {resolvedProducts.length > 1 && (
+                  <AlternativesSection products={resolvedProducts.slice(1)} postId={post.id} />
+                )}
+              </>
+            )}
+
+            {/* Comparison: head-to-head, scorecard, which to buy, both cards */}
+            {isComparison && verdict && (
+              <>
+                <HeadToHeadSection a={resolvedProducts[0]} b={resolvedProducts[1]} />
+                <ScorecardSection a={resolvedProducts[0]} b={resolvedProducts[1]} />
+                <WhichToBuySection a={resolvedProducts[0]} b={resolvedProducts[1]} postId={post.id} />
+                <section aria-label="Both models in detail" className="my-10 max-w-[72ch]">
+                  <h2 className="mb-4 font-serif text-2xl font-bold text-foreground">
+                    Both Models in Detail
+                  </h2>
+                  <div className="space-y-6">
+                    {resolvedProducts.map((prod, idx) => (
+                      <PickCard
+                        key={`${prod.asin}-${idx}`}
+                        prod={prod}
+                        postId={post.id}
+                        badgeFallback={idx === 0 ? "Contender A" : "Contender B"}
+                        heading={prod.name}
+                      />
+                    ))}
+                  </div>
+                </section>
+              </>
+            )}
+
+            {/* How-To / troubleshooting steps */}
+            {howToSteps.length > 0 && (post.postType === "howto" || isTroubleshooting) && (
+              <HowToStepsSection steps={howToSteps} troubleshooting={isTroubleshooting} />
+            )}
+
             {/* 8. Structured Comparison Table (empty spec columns hidden) */}
-            {resolvedProducts.length > 1 && (
+            {resolvedProducts.length > 1 && !isReview && !isComparison && (
               <section aria-label="Product comparison table" className="my-10 max-w-[72ch]">
                 <h2 className="mb-4 font-serif text-2xl font-bold text-foreground">
                   At-a-Glance Comparison
@@ -443,6 +512,9 @@ export function ArticleLayout({
 
             {/* 9. Structured Pros & Cons (every pick that has them) */}
             {!isRoundup &&
+              !isReview &&
+              !isComparison &&
+              !isTroubleshooting &&
               resolvedProducts.some(
                 (p) => (p.pros?.length ?? 0) > 0 || (p.cons?.length ?? 0) > 0
               ) && (
@@ -546,33 +618,33 @@ export function ArticleLayout({
               </section>
             )}
 
-            {isRoundup && topPick && (
+            {finalPick && (
               <section aria-label="Final verdict" className="my-10 max-w-[72ch] rounded-xl border border-border border-l-4 border-l-primary bg-card p-6">
                 <p className="text-xs font-bold uppercase tracking-wider text-primary">
-                  Final Verdict · Our #1 Pick
+                  {isComparison ? "Final Verdict · Our Winner" : isReview ? "Final Verdict" : "Final Verdict · Our #1 Pick"}
                 </p>
                 <div className="mt-3 grid items-start gap-5 sm:grid-cols-[220px_minmax(0,1fr)]">
-                  {topPick.imageUrl && (
+                  {finalPick.imageUrl && (
                     <figure className="self-start overflow-hidden rounded-lg border border-border">
                       <div className="aspect-[16/10] w-full">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={topPick.imageUrl} alt={topPick.imageAlt || topPick.name} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                        <img src={finalPick.imageUrl} alt={finalPick.imageAlt || finalPick.name} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                       </div>
                     </figure>
                   )}
                   <div>
-                    <h2 className="font-serif text-xl font-bold text-foreground">{topPick.name}</h2>
-                    {topPick.bestFor && (
+                    <h2 className="font-serif text-xl font-bold text-foreground">{finalPick.name}</h2>
+                    {finalPick.bestFor && (
                       <p className="mt-1 text-sm text-muted-foreground">
-                        <span className="font-semibold text-foreground">Best for:</span> {topPick.bestFor}
+                        <span className="font-semibold text-foreground">Best for:</span> {finalPick.bestFor}
                       </p>
                     )}
-                    {(topPick.whyRecommend || post.verdictSummary) && (
+                    {(finalPick.whyRecommend || post.verdictSummary) && (
                       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                        {topPick.whyRecommend || post.verdictSummary}
+                        {finalPick.whyRecommend || post.verdictSummary}
                       </p>
                     )}
-                    <AmazonButton href={topPick.resolvedUrl} asin={topPick.asin} postId={post.id} placement="final" className="mt-4" />
+                    <AmazonButton href={finalPick.resolvedUrl} asin={finalPick.asin} postId={post.id} placement="final" className="mt-4" />
                   </div>
                 </div>
               </section>
@@ -680,35 +752,35 @@ export function ArticleLayout({
                 </section>
               )}
 
-              {topPick && (
+              {sidebarPick && (
                 <div className="rounded-xl border border-border bg-card p-5">
                   <p className="text-xs font-bold uppercase tracking-wider text-primary">
-                    {topPick.badge || "Our #1 Pick"}
+                    {sidebarPick.badge || "Our #1 Pick"}
                   </p>
                   <h3 className="mt-1.5 font-serif text-lg font-bold text-foreground">
-                    {topPick.name}
+                    {sidebarPick.name}
                   </h3>
-                  {topPick.imageUrl && (
+                  {sidebarPick.imageUrl && (
                     <div className="mt-3 aspect-[16/10] overflow-hidden rounded-md border border-border bg-secondary">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={topPick.imageUrl}
-                        alt={topPick.imageAlt || topPick.name}
+                        src={sidebarPick.imageUrl}
+                        alt={sidebarPick.imageAlt || sidebarPick.name}
                         loading="lazy"
                         decoding="async"
                         className="h-full w-full object-cover"
                       />
                     </div>
                   )}
-                  {(topPick.editorialScore ?? topPick.rating) && (
+                  {(sidebarPick.editorialScore ?? sidebarPick.rating) && (
                     <p className="mt-1 font-mono text-xs text-muted-foreground tabular-nums">
-                      Sweep Pick Score: {(topPick.editorialScore ?? topPick.rating)?.toFixed(1)} / 5.0
+                      Sweep Pick Score: {(sidebarPick.editorialScore ?? sidebarPick.rating)?.toFixed(1)} / 5.0
                     </p>
                   )}
-                  <VacuumSpecList prod={topPick} />
+                  <VacuumSpecList prod={sidebarPick} />
                   <AmazonButton
-                    href={topPick.resolvedUrl}
-                    asin={topPick.asin}
+                    href={sidebarPick.resolvedUrl}
+                    asin={sidebarPick.asin}
                     postId={post.id}
                     placement="final"
                     className="mt-4 w-full"
@@ -734,11 +806,11 @@ export function ArticleLayout({
         )}
       </div>
 
-      {topPick && (
+      {stickyPick && (
         <StickyMobileCTA
-          productName={topPick.name}
-          amazonHref={topPick.resolvedUrl}
-          asin={topPick.asin}
+          productName={stickyPick.name}
+          amazonHref={stickyPick.resolvedUrl}
+          asin={stickyPick.asin}
           postId={post.id}
         />
       )}
@@ -761,6 +833,8 @@ function VacuumSpecList({ prod }: { prod: SchemaProductItem }) {
   if (prod.waterTankMl) rows.push(["Water tank", `${prod.waterTankMl} ml`]);
   if (prod.heightCm) rows.push(["Height", `${prod.heightCm} cm`]);
   if (prod.noiseDb) rows.push(["Noise", `${prod.noiseDb} dB`]);
+  if (prod.floorTypes?.length)
+    rows.push(["Floor types", prod.floorTypes.map((f) => f.replace(/-/g, " ")).join(", ")]);
   if (prod.petHairSuitability) rows.push(["Pet hair", prod.petHairSuitability]);
   if (prod.appVoiceSupport) rows.push(["App / voice", prod.appVoiceSupport]);
   if (rows.length === 0) return null;
@@ -922,5 +996,417 @@ function ComparisonTable({
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** Small verdict-grid product card (roundup top 3 / review hero / comparison pair). */
+function VerdictProductCard({
+  prod,
+  postId,
+  badgeFallback,
+  highlight = false,
+}: {
+  prod: ResolvedProduct;
+  postId: number;
+  badgeFallback: string;
+  highlight?: boolean;
+}) {
+  const score = editorialScoreOf(prod);
+  return (
+    <div
+      className={`flex min-w-0 flex-col justify-between rounded-lg border bg-background p-4 ${
+        highlight ? "border-primary ring-1 ring-primary" : "border-border"
+      }`}
+    >
+      <div>
+        {prod.imageUrl && (
+          <div className="mb-3 aspect-[16/10] overflow-hidden rounded-md border border-border bg-secondary">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={prod.imageUrl}
+              alt={prod.imageAlt || prod.name}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover"
+            />
+          </div>
+        )}
+        <span className="inline-block rounded bg-accent px-2 py-0.5 text-[11px] font-bold text-accent-foreground">
+          {prod.badge || badgeFallback}
+        </span>
+        <h2 className="mt-2 font-serif text-lg font-bold leading-snug text-foreground">
+          {prod.name}
+        </h2>
+        {score !== null && (
+          <p className="mt-1 font-mono text-xs text-muted-foreground tabular-nums">
+            Sweep Pick Score: {score.toFixed(1)} / 5.0
+          </p>
+        )}
+        <SpecChips prod={prod} />
+        {prod.bestFor && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            <span className="font-semibold text-foreground">Best for:</span> {prod.bestFor}
+          </p>
+        )}
+      </div>
+      <div className="mt-4">
+        <AmazonButton
+          href={prod.resolvedUrl}
+          asin={prod.asin}
+          postId={postId}
+          placement="verdict"
+          className="w-full whitespace-nowrap px-3 text-[13px] sm:px-5 sm:text-sm"
+        />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Per-pick card shared by roundup / review / comparison: full-width 16:9
+ * image with overlay View on Amazon bottom-right, Best for, Key Features,
+ * What We Like | Trade-Offs, Why We Recommend.
+ */
+function PickCard({
+  prod,
+  postId,
+  id,
+  badgeFallback,
+  heading,
+}: {
+  prod: ResolvedProduct;
+  postId: number;
+  id?: string;
+  badgeFallback: string;
+  heading: string;
+}) {
+  return (
+    <article
+      id={id}
+      className="scroll-mt-24 rounded-xl border border-border bg-card p-5"
+    >
+      <span className="inline-block rounded bg-accent px-2 py-0.5 text-[11px] font-bold text-accent-foreground">
+        {prod.badge || badgeFallback}
+      </span>
+      <h3 className="mt-2 font-serif text-xl font-bold leading-snug text-foreground">
+        {heading}
+      </h3>
+      {prod.imageUrl ? (
+        <figure className="relative mt-4 overflow-hidden rounded-lg border border-border bg-secondary">
+          <div className="aspect-[16/9] w-full">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={prod.imageUrl}
+              alt={prod.imageAlt || prod.name}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover"
+            />
+          </div>
+          <AmazonButton
+            href={prod.resolvedUrl}
+            asin={prod.asin}
+            postId={postId}
+            placement="inline"
+            className="absolute bottom-3 right-3 min-h-[40px] px-3.5 py-2 text-xs shadow-lg sm:min-h-[46px] sm:px-5 sm:py-2.5 sm:text-sm"
+          />
+        </figure>
+      ) : (
+        <AmazonButton
+          href={prod.resolvedUrl}
+          asin={prod.asin}
+          postId={postId}
+          placement="inline"
+          className="mt-4"
+        />
+      )}
+      <SpecChips prod={prod} />
+      {prod.bestFor && (
+        <p className="mt-4 text-sm text-muted-foreground">
+          <span className="font-semibold text-foreground">Best for:</span> {prod.bestFor}
+        </p>
+      )}
+      {(prod.keyFeatures?.length ?? 0) > 0 && (
+        <>
+          <h4 className="mt-4 font-sans text-sm font-bold uppercase tracking-wide text-foreground">
+            Key Features
+          </h4>
+          <ul className="mt-2 space-y-1.5 text-sm">
+            {(prod.keyFeatures || []).map((feature, i) => (
+              <li key={i} className="flex items-start gap-2">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                <span>{feature}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <ProsConsGrid prod={prod} />
+      {prod.whyRecommend && (
+        <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+          <span className="font-semibold text-foreground">Why we recommend it: </span>
+          {prod.whyRecommend}
+        </p>
+      )}
+    </article>
+  );
+}
+
+/** Review Key Takeaways: structured from verdictSummary / bestFor / first con. */
+function KeyTakeawaysBox({
+  verdictSummary,
+  hero,
+  alternatives,
+}: {
+  verdictSummary?: string | null;
+  hero: ResolvedProduct;
+  alternatives: ResolvedProduct[];
+}) {
+  const items: Array<[string, string]> = [];
+  if (verdictSummary) items.push(["Verdict", verdictSummary]);
+  if (hero.bestFor) items.push(["Best for", hero.bestFor]);
+  if (hero.cons?.[0]) items.push(["Main trade-off", hero.cons[0]]);
+  if (alternatives.length > 0)
+    items.push(["Also consider", alternatives.map((p) => p.name).join(" · ")]);
+  if (items.length === 0) return null;
+  return (
+    <section
+      aria-label="Key takeaways"
+      className="my-8 max-w-4xl rounded-xl border border-border bg-card p-6"
+    >
+      <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
+        <ListChecks className="h-4 w-4" />
+        <span>Key Takeaways</span>
+      </div>
+      <ul className="mt-3 space-y-2 text-sm">
+        {items.map(([label, text]) => (
+          <li key={label} className="flex items-start gap-2">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <span>
+              <span className="font-semibold text-foreground">{label}:</span>{" "}
+              <span className="text-muted-foreground">{text}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Full spec table in the main column (mobile included); empty rows hidden. */
+function SpecTable({ prod }: { prod: ResolvedProduct }) {
+  const rows = productSpecRows(prod);
+  if (rows.length === 0) return null;
+  return (
+    <section aria-label="Full specifications" className="my-10 max-w-[72ch]">
+      <h2 className="mb-4 font-serif text-2xl font-bold text-foreground">
+        {prod.name}: Full Specs
+      </h2>
+      <div className="max-w-full overflow-x-auto rounded-xl border border-border">
+        <table className="w-full min-w-[480px] text-sm">
+          <tbody>
+            {rows.map(([label, value]) => (
+              <tr key={label} className="border-t border-border first:border-t-0">
+                <th className="w-44 bg-secondary p-3 text-left font-semibold text-foreground">
+                  {label}
+                </th>
+                <td className="p-3 text-muted-foreground">{value}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-xs text-muted-foreground">
+        Manufacturer-stated specifications; claimed suction and runtime do not always
+        match real-world results.
+      </p>
+    </section>
+  );
+}
+
+/** Review alternatives: smaller labelled cards, distinct from the hero. */
+function AlternativesSection({
+  products,
+  postId,
+}: {
+  products: ResolvedProduct[];
+  postId: number;
+}) {
+  return (
+    <section aria-label="Alternatives to consider" className="my-10 max-w-[72ch]">
+      <h2 className="mb-4 font-serif text-2xl font-bold text-foreground">
+        Alternatives to Consider
+      </h2>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {products.map((prod, idx) => (
+          <VerdictProductCard
+            key={`${prod.asin}-${idx}`}
+            prod={prod}
+            postId={postId}
+            badgeFallback={idx === 0 ? "Alternative" : `Alternative #${idx + 1}`}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Comparison head-to-head table; better number highlighted, claimed specs labelled. */
+function HeadToHeadSection({ a, b }: { a: ResolvedProduct; b: ResolvedProduct }) {
+  const rows = headToHeadRows(a, b);
+  if (rows.length === 0) return null;
+  const products = [a, b];
+  return (
+    <section aria-label="Head-to-head specifications" className="my-10 max-w-[72ch]">
+      <h2 className="mb-4 font-serif text-2xl font-bold text-foreground">
+        Head-to-Head Specs
+      </h2>
+      <div className="max-w-full overflow-x-auto rounded-xl border border-border">
+        <table className="w-full min-w-[640px] text-sm">
+          <thead>
+            <tr className="bg-secondary text-left">
+              <th className="p-3 font-semibold">Specification</th>
+              {products.map((prod) => (
+                <th key={prod.asin} className="p-3 font-semibold">
+                  {prod.name}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.label} className="border-t border-border align-top">
+                <th className="p-3 text-left font-semibold text-foreground">{row.label}</th>
+                {row.values.map((value, idx) => (
+                  <td
+                    key={idx}
+                    className={`p-3 ${
+                      row.betterIndex === idx
+                        ? "bg-accent font-semibold text-accent-foreground"
+                        : "text-muted-foreground"
+                    }`}
+                  >
+                    {value ?? "—"}
+                    {row.betterIndex === idx && <span className="sr-only"> (better)</span>}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-xs text-muted-foreground">
+        Manufacturer-stated (claimed) specifications. Highlighted cells are the
+        objectively better number; claimed suction is never highlighted because it
+        does not predict cleaning performance.
+      </p>
+    </section>
+  );
+}
+
+/** Category scorecard derived from structured fields; ties show no winner. */
+function ScorecardSection({ a, b }: { a: ResolvedProduct; b: ResolvedProduct }) {
+  const rows = categoryScorecard(a, b);
+  if (rows.length === 0) return null;
+  const products = [a, b];
+  return (
+    <section aria-label="Category scorecard" className="my-10 max-w-[72ch]">
+      <h2 className="mb-4 font-serif text-2xl font-bold text-foreground">
+        Category Scorecard
+      </h2>
+      <div className="space-y-3">
+        {rows.map((row) => (
+          <div key={row.category} className="rounded-lg border border-border bg-card p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-sans text-sm font-bold uppercase tracking-wide text-foreground">
+                {row.category}
+              </h3>
+              <span className="rounded bg-accent px-2 py-0.5 text-[11px] font-bold text-accent-foreground">
+                {row.winnerIndex !== null
+                  ? `Winner: ${products[row.winnerIndex].name}`
+                  : "Tie / not enough data"}
+              </span>
+            </div>
+            <p className="mt-1.5 text-sm text-muted-foreground">{row.detail}</p>
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-muted-foreground">
+        Derived from manufacturer-stated specs, not hands-on testing.
+      </p>
+    </section>
+  );
+}
+
+/** Which One Should You Buy, from each product's bestFor. */
+function WhichToBuySection({
+  a,
+  b,
+  postId,
+}: {
+  a: ResolvedProduct;
+  b: ResolvedProduct;
+  postId: number;
+}) {
+  const options = [a, b].filter((p) => p.bestFor);
+  if (options.length === 0) return null;
+  return (
+    <section
+      aria-label="Which one should you buy"
+      className="my-10 max-w-[72ch] rounded-xl border border-border bg-card p-6"
+    >
+      <h2 className="font-serif text-2xl font-bold text-foreground">
+        Which One Should You Buy?
+      </h2>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        {options.map((prod) => (
+          <div key={prod.asin} className="rounded-lg border border-border bg-background p-4">
+            <h3 className="font-serif text-lg font-bold text-foreground">
+              Buy the {prod.name} if…
+            </h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              You want the best fit for {prod.bestFor}.
+            </p>
+            <AmazonButton
+              href={prod.resolvedUrl}
+              asin={prod.asin}
+              postId={postId}
+              placement="verdict"
+              className="mt-3 w-full whitespace-nowrap px-3 text-[13px] sm:px-5 sm:text-sm"
+            />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Numbered structured steps (how-to / troubleshooting fix steps). */
+function HowToStepsSection({
+  steps,
+  troubleshooting,
+}: {
+  steps: HowToStep[];
+  troubleshooting: boolean;
+}) {
+  return (
+    <section aria-label="Step by step" className="my-10 max-w-[72ch]">
+      <h2 className="mb-4 font-serif text-2xl font-bold text-foreground">
+        {troubleshooting ? "Fix It Step by Step" : "Step by Step"}
+      </h2>
+      <ol className="space-y-4">
+        {steps.map((step, idx) => (
+          <li key={idx} className="flex gap-4 rounded-xl border border-border bg-card p-5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground">
+              {idx + 1}
+            </span>
+            <div className="min-w-0">
+              <h3 className="font-serif text-lg font-bold text-foreground">{step.name}</h3>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{step.text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }

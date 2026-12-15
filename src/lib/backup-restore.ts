@@ -37,6 +37,7 @@ export const backupPostSchema = z.object({
   contentHtml: z.string().max(2_000_000),
   faqJson: nullableString(500_000),
   productsJson: nullableString(500_000),
+  howToStepsJson: nullableString(500_000),
   status: z.enum(POST_STATUSES),
   publishedAt: z.number().int().nullable().optional(),
   createdAt: z.number().int().optional(),

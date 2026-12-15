@@ -6,6 +6,7 @@ import { listCategories } from "@/db/queries/categories";
 import { categories, postCategories, posts } from "@/db/schema";
 import type { FaqItem } from "@/lib/post-processor";
 import type { SchemaProductItem } from "@/lib/schema-jsonld";
+import { formatHowToStepsText, type HowToStep } from "@/lib/post-template";
 
 export default async function AdminEditPostPage({
   params,
@@ -35,6 +36,7 @@ export default async function AdminEditPostPage({
 
   let parsedProducts: SchemaProductItem[] = [];
   let parsedFaqs: FaqItem[] = [];
+  let parsedSteps: HowToStep[] = [];
   try {
     if (post.productsJson) parsedProducts = JSON.parse(post.productsJson);
   } catch {
@@ -44,6 +46,11 @@ export default async function AdminEditPostPage({
     if (post.faqJson) parsedFaqs = JSON.parse(post.faqJson);
   } catch {
     parsedFaqs = [];
+  }
+  try {
+    if (post.howToStepsJson) parsedSteps = JSON.parse(post.howToStepsJson);
+  } catch {
+    parsedSteps = [];
   }
 
   return (
@@ -73,6 +80,7 @@ export default async function AdminEditPostPage({
         updatedAt: post.updatedAt,
         products: parsedProducts,
         faqs: parsedFaqs,
+        howToStepsText: formatHowToStepsText(parsedSteps),
       }}
     />
   );

@@ -85,6 +85,11 @@ export const faqItemSchema = z.object({
   answer: z.string().min(3).max(4000),
 });
 
+export const howToStepSchema = z.object({
+  name: z.string().min(1).max(200),
+  text: z.string().min(1).max(2000),
+});
+
 export const createPostInputSchema = z.object({
   title: z.string().min(5).max(300),
   slug: z.string().max(220).optional(),
@@ -118,15 +123,17 @@ export const createPostInputSchema = z.object({
   authorName: z.string().max(120).optional().nullable(),
   products: z.array(productItemSchema).optional().default([]),
   faqs: z.array(faqItemSchema).optional().default([]),
+  howToSteps: z.array(howToStepSchema).max(30).optional().default([]),
 });
 
-// .partial() keeps .default()s, which would wipe products/faqs/categories
-// and reset status on PATCHes that omit them — override those four fields.
+// .partial() keeps .default()s, which would wipe products/faqs/categories/
+// howToSteps and reset status on PATCHes that omit them — override those.
 export const updatePostInputSchema = createPostInputSchema.partial().extend({
   categories: z.array(z.string().min(1).max(100)).optional(),
   status: z.enum(POST_STATUSES).optional(),
   products: z.array(productItemSchema).optional(),
   faqs: z.array(faqItemSchema).optional(),
+  howToSteps: z.array(howToStepSchema).max(30).optional(),
 });
 
 export const createCategoryInputSchema = z.object({

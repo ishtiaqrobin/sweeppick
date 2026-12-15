@@ -56,6 +56,10 @@ export const posts = sqliteTable(
     ogImageUrl: text("og_image_url"),
     rating: real("rating"),
     verdictSummary: text("verdict_summary"),
+    // JSON array of {name, text} steps for how-to posts (migration 0003).
+    // DEPLOY ORDER: apply 0003 to remote D1 before deploying code with this
+    // column — drizzle selects it on every post query.
+    howToStepsJson: text("how_to_steps_json"),
     authorName: text("author_name"),
     wordCount: integer("word_count").notNull().default(0),
     readingTimeMin: integer("reading_time_min").notNull().default(1),

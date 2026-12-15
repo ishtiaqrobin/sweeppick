@@ -161,6 +161,7 @@ export async function POST(request: Request) {
       tocJson: JSON.stringify(processed.toc),
       faqJson: safeJsonArray(post.faqJson),
       productsJson: safeJsonArray(post.productsJson),
+      howToStepsJson: safeJsonArray(post.howToStepsJson),
       status: post.status,
       publishedAt: post.publishedAt ?? null,
       updatedAt: nowSec,

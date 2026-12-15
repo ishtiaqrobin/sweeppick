@@ -30,6 +30,13 @@ function normalizeIncomingV1PostPayload(raw: Record<string, unknown>): Record<st
       normalized.faqs = [];
     }
   }
+  if (!normalized.howToSteps && typeof normalized.howToStepsJson === "string") {
+    try {
+      normalized.howToSteps = JSON.parse(normalized.howToStepsJson);
+    } catch {
+      normalized.howToSteps = [];
+    }
+  }
 
   return normalized;
 }

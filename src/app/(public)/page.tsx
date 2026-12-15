@@ -23,7 +23,7 @@ import { buildOrganizationSchema, buildWebsiteSchema } from "@/lib/schema-jsonld
 
 // ISR: publish/category changes call revalidatePath("/") so the homepage
 // refreshes on demand; the hourly window is just a backstop.
-export const revalidate = 3600;
+export const revalidate = 60;
 
 export default async function HomePage() {
   let siteName: string = SITE_DEFAULTS.siteName;

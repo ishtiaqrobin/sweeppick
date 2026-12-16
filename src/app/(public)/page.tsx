@@ -9,7 +9,8 @@ import {
   Sparkles,
 } from "lucide-react";
 import { AffiliateDisclosure } from "@/components/public/affiliate-disclosure";
-import { PostCard } from "@/components/public/post-card";
+import { PostCard, formatShortDate } from "@/components/public/post-card";
+import { buildPostPath } from "@/lib/routes";
 import { Badge } from "@/components/ui/badge";
 import { getDb, getCloudflareEnv, hasCloudflareDb } from "@/db";
 import {
@@ -88,6 +89,9 @@ export default async function HomePage() {
     }
     return out;
   };
+  const featuredPost = featuredRoundups[0] ?? latestPosts[0] ?? null;
+  if (featuredPost) seenPostIds.add(featuredPost.id);
+  const justPublished = takeUnique(latestPosts, 3);
   featuredRoundups = takeUnique(featuredRoundups, 3);
   popularPosts = takeUnique(popularPosts, 6);
   latestPosts = takeUnique(latestPosts, 9);
@@ -133,28 +137,27 @@ export default async function HomePage() {
         <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-20">
           <div className="max-w-3xl">
             <Badge variant="secondary" className="mb-4">
-              Robot-First Vacuum Research
+              Independent guides & reviews
             </Badge>
             <h1 className="font-serif text-4xl font-bold leading-tight tracking-tight text-foreground sm:text-5xl">
-              Robot vacuum picks based on specs that actually matter.
+              Robot vacuum picks you can <em className="text-primary">actually</em> trust.
             </h1>
             <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-              {tagline}. We compare navigation, obstacle avoidance, suction, dock functions, and
-              maintenance costs across robot vacuums, cordless sticks, and wet-dry cleaners — with
-              honest trade-offs and no paid placements.
+              {tagline}. Spec-verified roundups, reviews and guides — manufacturer data and
+              owner-review patterns, no fake hands-on testing, no prices we can&apos;t verify.
             </p>
 
             <div className="mt-7 flex flex-wrap items-center gap-3">
-              <form action="/search" method="GET" className="flex w-full max-w-md items-center gap-2">
+              <form action="/search" method="GET" className="flex w-full max-w-xl items-center gap-1 rounded-full border border-input bg-background p-1.5 shadow-sm">
                 <input
                   type="search"
                   name="q"
                   placeholder="Search robot vacuums, LiDAR, pet hair…"
-                  className="h-11 flex-1 rounded-md border border-input bg-background px-3.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="h-11 min-w-0 flex-1 rounded-full bg-transparent px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
                 />
                 <button
                   type="submit"
-                  className="inline-flex h-11 items-center justify-center rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
+                  className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
                 >
                   Search
                 </button>
@@ -169,10 +172,94 @@ export default async function HomePage() {
               </Link>
             </div>
 
+            <div className="mt-4 flex flex-wrap gap-2">
+              {[
+                ["Best Budget", "/category/budget"],
+                ["Pet Hair", "/category/pet-hair"],
+                ["Hardwood Floors", "/search?q=hardwood"],
+                ["LiDAR Navigation", "/category/lidar-navigation"],
+                ["Comparisons", "/search?q=vs"],
+                ["How-To", "/search?q=how+to"],
+              ].map(([label, href]) => (
+                <Link key={label} href={href} className="rounded-full border border-border bg-background px-3.5 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:border-primary hover:text-primary">
+                  {label}
+                </Link>
+              ))}
+            </div>
+
             <div className="mt-8">
               <AffiliateDisclosure text={disclosureText} />
             </div>
           </div>
+        </div>
+      </section>
+
+
+      {/* Featured + Just Published */}
+      {featuredPost && (
+        <section className="mx-auto max-w-6xl px-4 pt-12 sm:px-6" aria-label="Featured">
+          <div className="mb-6 flex items-end justify-between border-b-2 border-foreground pb-3">
+            <h2 className="font-serif text-2xl font-bold text-foreground sm:text-3xl">Featured</h2>
+            <Link href="/search" className="text-sm font-semibold text-primary">All articles →</Link>
+          </div>
+          <div className="grid gap-8 lg:grid-cols-[1.6fr_1fr]">
+            <article className="min-w-0">
+              <Link href={buildPostPath({ routePrefix: featuredPost.routePrefix, slug: featuredPost.slug })} className="block overflow-hidden rounded-2xl bg-secondary">
+                {featuredPost.featuredImageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={featuredPost.featuredImageUrl} alt={featuredPost.featuredImageAlt || featuredPost.title} className="aspect-[16/9] w-full object-cover" />
+                ) : (
+                  <span className="flex aspect-[16/9] items-center justify-center font-serif text-xl text-muted-foreground">{featuredPost.title}</span>
+                )}
+              </Link>
+              <Badge className="mt-4">Featured</Badge>
+              <h3 className="mt-2 font-serif text-3xl font-bold leading-tight text-foreground">
+                <Link href={buildPostPath({ routePrefix: featuredPost.routePrefix, slug: featuredPost.slug })}>{featuredPost.title}</Link>
+              </h3>
+              {featuredPost.excerpt && <p className="mt-2 leading-relaxed text-muted-foreground">{featuredPost.excerpt}</p>}
+              <p className="mt-2 text-[13px] text-muted-foreground">{formatShortDate(featuredPost.publishedAt ?? featuredPost.updatedAt)} · {featuredPost.readingTimeMin} min read</p>
+            </article>
+            <div className="min-w-0">
+              <h3 className="mb-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">Just published</h3>
+              {justPublished.map((post) => (
+                <article key={post.id} className="grid grid-cols-[96px_1fr] gap-3.5 border-b border-border py-3.5">
+                  <Link href={buildPostPath({ routePrefix: post.routePrefix, slug: post.slug })} className="overflow-hidden rounded-[10px] bg-secondary">
+                    {post.featuredImageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={post.featuredImageUrl} alt={post.featuredImageAlt || post.title} loading="lazy" className="aspect-[4/3] h-full w-full object-cover" />
+                    ) : <span className="block aspect-[4/3]" />}
+                  </Link>
+                  <div className="min-w-0">
+                    <h4 className="font-serif text-[17px] font-semibold leading-snug text-foreground">
+                      <Link href={buildPostPath({ routePrefix: post.routePrefix, slug: post.slug })}>{post.title}</Link>
+                    </h4>
+                    <p className="mt-1 text-xs text-muted-foreground">{formatShortDate(post.publishedAt ?? post.updatedAt)} · {post.readingTimeMin} min read</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Start Here */}
+      <section className="mx-auto max-w-6xl px-4 pt-12 sm:px-6" aria-label="Start here">
+        <div className="mb-6 border-b-2 border-foreground pb-3">
+          <h2 className="font-serif text-2xl font-bold text-foreground sm:text-3xl">New here? Start here</h2>
+        </div>
+        <div className="grid gap-5 md:grid-cols-3">
+          {[
+            ["1", "Pick your budget winner", "Start with the pillar: seven verified budget picks, ranked with clear best-for labels.", "Best Budget Robot Vacuums", "/best/budget-robot-vacuums"],
+            ["2", "Understand navigation", "LiDAR vs camera explained in plain language — the one spec that changes daily cleaning most.", "LiDAR Navigation Guides", "/category/lidar-navigation"],
+            ["3", "See how we choose", "Our methodology: what we verify, what we never claim, and how affiliate links work.", "How We Evaluate", "/guides/how-we-evaluate"],
+          ].map(([num, title, text, linkLabel, href]) => (
+            <div key={num} className="rounded-2xl border border-border bg-card p-6">
+              <span className="mb-3.5 flex h-9 w-9 items-center justify-center rounded-full bg-accent font-bold text-accent-foreground">{num}</span>
+              <h3 className="font-serif text-xl font-bold text-foreground">{title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{text}</p>
+              <Link href={href} className="mt-3.5 inline-block text-sm font-semibold text-primary">{linkLabel} →</Link>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -278,39 +365,35 @@ export default async function HomePage() {
 
       {/* Trust & Research Methodology Banner */}
       <section className="mx-auto max-w-6xl px-4 pb-6 sm:px-6">
-        <div className="rounded-2xl border border-border bg-card p-8 sm:p-10">
+        <div className="rounded-3xl bg-[#141413] p-8 text-[#faf9f5] dark:bg-secondary sm:p-11">
           <div className="max-w-2xl">
             <p className="text-xs font-bold uppercase tracking-wider text-primary">
               Editorial Independence
             </p>
-            <h2 className="mt-1 font-serif text-2xl font-bold text-foreground sm:text-3xl">
-              Why Readers Trust {siteName}
+            <h2 className="mt-1 font-serif text-2xl font-bold sm:text-3xl">
+              Plain-language advice, kept up to date.
             </h2>
           </div>
           <div className="mt-6 grid gap-6 sm:grid-cols-3">
-            <div className="space-y-2">
+            <div className="space-y-2 border-t-2 border-primary pt-4">
               <Radar className="h-5 w-5 text-primary" />
-              <h3 className="font-serif text-lg font-bold">Spec-Verified Research</h3>
+              <h3 className="font-serif text-lg font-bold">Spec-verified</h3>
               <p className="text-sm leading-relaxed text-muted-foreground">
-                Suction, navigation, dock functions, battery, and dimensions are checked against
-                manufacturer manuals and listings — and we say plainly when a claim is
-                manufacturer-stated rather than independently measured.
+Every model & dock checked on its live listing before it earns a place in a guide.
               </p>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-2 border-t-2 border-primary pt-4">
               <PawPrint className="h-5 w-5 text-primary" />
-              <h3 className="font-serif text-lg font-bold">Real Homes, Honest Trade-Offs</h3>
+              <h3 className="font-serif text-lg font-bold">No fake testing</h3>
               <p className="text-sm leading-relaxed text-muted-foreground">
-                Pet hair, thresholds, dark floors, and low furniture break spec-sheet promises.
-                Every pick lists clear deal-breakers for real homes.
+Research-based and disclosed on every page — until we test units ourselves, we say so.
               </p>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-2 border-t-2 border-primary pt-4">
               <ShieldCheck className="h-5 w-5 text-primary" />
-              <h3 className="font-serif text-lg font-bold">Zero Paid Placements</h3>
+              <h3 className="font-serif text-lg font-bold">Updated weekly</h3>
               <p className="text-sm leading-relaxed text-muted-foreground">
-                Brands cannot buy a spot in our guides. Reader purchases via affiliate links fund
-                our independent research.{" "}
+Lineups re-checked as models go out of stock; brands cannot buy a spot.{" "}
                 <CheckCircle className="inline h-4 w-4 text-primary" />{" "}
                 <Sparkles className="inline h-4 w-4 text-primary" />
               </p>

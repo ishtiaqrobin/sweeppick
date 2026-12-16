@@ -1,6 +1,5 @@
 import Link from "next/link";
 import {
-  ArrowRight,
   CheckCircle,
   PawPrint,
   Radar,
@@ -162,14 +161,6 @@ export default async function HomePage() {
                   Search
                 </button>
               </form>
-
-              <Link
-                href="/how-we-research"
-                className="inline-flex h-11 items-center gap-1.5 rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-secondary"
-              >
-                <span>How We Research</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
             </div>
 
             <div className="mt-4 flex flex-wrap gap-2">

@@ -146,8 +146,8 @@ export default async function HomePage() {
               owner-review patterns, no fake hands-on testing, no prices we can&apos;t verify.
             </p>
 
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <form action="/search" method="GET" className="flex w-full max-w-xl items-center gap-1 rounded-full border border-input bg-background p-1.5 shadow-sm">
+            <div className="mt-7">
+              <form action="/search" method="GET" className="flex w-full items-center gap-1 rounded-full border border-input bg-background p-1.5 shadow-sm">
                 <input
                   type="search"
                   name="q"
@@ -244,11 +244,11 @@ export default async function HomePage() {
             ["2", "Understand navigation", "LiDAR vs camera explained in plain language — the one spec that changes daily cleaning most.", "LiDAR Navigation Guides", "/category/lidar-navigation"],
             ["3", "See how we choose", "Our methodology: what we verify, what we never claim, and how affiliate links work.", "How We Evaluate", "/guides/how-we-evaluate"],
           ].map(([num, title, text, linkLabel, href]) => (
-            <div key={num} className="rounded-2xl border border-border bg-card p-6">
+            <div key={num} className="flex h-full flex-col rounded-2xl border border-border bg-card p-6">
               <span className="mb-3.5 flex h-9 w-9 items-center justify-center rounded-full bg-accent font-bold text-accent-foreground">{num}</span>
               <h3 className="font-serif text-xl font-bold text-foreground">{title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{text}</p>
-              <Link href={href} className="mt-3.5 inline-block text-sm font-semibold text-primary">{linkLabel} →</Link>
+              <Link href={href} className="mt-auto inline-block pt-3.5 text-sm font-semibold text-primary">{linkLabel} →</Link>
             </div>
           ))}
         </div>
@@ -356,7 +356,7 @@ export default async function HomePage() {
 
       {/* Trust & Research Methodology Banner */}
       <section className="mx-auto max-w-6xl px-4 pb-6 sm:px-6">
-        <div className="rounded-3xl bg-[#141413] p-8 text-[#faf9f5] dark:bg-secondary sm:p-11">
+        <div className="rounded-3xl border border-oat-warm bg-card p-8 text-card-foreground dark:border-border sm:p-11">
           <div className="max-w-2xl">
             <p className="text-xs font-bold uppercase tracking-wider text-primary">
               Editorial Independence

@@ -33,6 +33,16 @@ export function truncateText(text: string, maxLength: number): string {
   return `${(lastSpace > maxLength * 0.6 ? sliced.slice(0, lastSpace) : sliced).trim()}…`;
 }
 
+export function withBrandSuffix(title: string, siteName: string, maxLength = 65): string {
+  const suffix = ` | ${siteName}`;
+  let base = title.replace(/\s+/g, " ").trim();
+  const escaped = siteName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const trailing = new RegExp(`\\s*\\|\\s*${escaped}\\s*$`, "i");
+  while (trailing.test(base)) base = base.replace(trailing, "").trim();
+  const room = Math.max(maxLength - suffix.length, 1);
+  return `${truncateText(base, room)}${suffix}`;
+}
+
 export function buildCanonicalUrl(path: string, siteUrl: string = SITE_DEFAULTS.defaultUrl): string {
   const base = siteUrl.replace(/\/+$/, "");
   const cleanPath = path.startsWith("/") ? path : `/${path}`;
@@ -47,8 +57,7 @@ export function buildPostMetadata(
     post.canonicalUrl?.trim() ||
     buildPostUrl({ routePrefix: post.routePrefix, slug: post.slug }, site.siteUrl);
 
-  const rawTitle = post.seoTitle?.trim() || `${post.title} | ${site.siteName}`;
-  const title = truncateText(rawTitle, 65);
+  const title = withBrandSuffix(post.seoTitle?.trim() || post.title, site.siteName, 65);
   const description = truncateText(
     post.seoDescription?.trim() || post.excerpt?.trim() || post.title,
     155
@@ -67,7 +76,7 @@ export function buildPostMetadata(
     : undefined;
 
   return {
-    title,
+    title: { absolute: title },
     description,
     alternates: {
       canonical,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPostMetadata } from "@/lib/seo";
+import { buildPostMetadata, withBrandSuffix } from "@/lib/seo";
 import { buildPostJsonLdGraph } from "@/lib/schema-jsonld";
 
 describe("SEO metadata & JSON-LD @graph", () => {
@@ -17,6 +17,31 @@ describe("SEO metadata & JSON-LD @graph", () => {
 
     expect(meta.alternates?.canonical).toBe(
       "https://sweeppick.com/best/robot-vacuums-for-pet-hair"
+    );
+  });
+
+  it("does not duplicate the brand suffix when the SEO title already has it", () => {
+    const meta = buildPostMetadata(
+      {
+        title: "Best Budget Robot Vacuums",
+        slug: "budget-robot-vacuums",
+        routePrefix: "best",
+        seoTitle: "Best Budget Robot Vacuum Picks of 2026 | Sweep Pick",
+        updatedAt: 1_765_000_000,
+      },
+      { siteName: "Sweep Pick", siteUrl: "https://sweeppick.com" }
+    );
+    expect(meta.title).toEqual({
+      absolute: "Best Budget Robot Vacuum Picks of 2026 | Sweep Pick",
+    });
+  });
+
+  it("appends the brand suffix once when missing or messily spaced", () => {
+    expect(withBrandSuffix("Best Robot Vacuums for Pet Hair", "Sweep Pick")).toBe(
+      "Best Robot Vacuums for Pet Hair | Sweep Pick"
+    );
+    expect(withBrandSuffix("Best Robot Vacuums  |  sweep pick ", "Sweep Pick")).toBe(
+      "Best Robot Vacuums | Sweep Pick"
     );
   });
 

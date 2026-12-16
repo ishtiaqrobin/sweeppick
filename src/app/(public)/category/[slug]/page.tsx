@@ -8,6 +8,7 @@ import { getCategoryBySlug } from "@/db/queries/categories";
 import { listPublicPostsByCategorySlug } from "@/db/queries/posts";
 import { SITE_DEFAULTS } from "@/lib/constants";
 import { buildCategoryUrl } from "@/lib/routes";
+import { withBrandSuffix } from "@/lib/seo";
 
 export const revalidate = 3600;
 
@@ -33,7 +34,13 @@ export async function generateMetadata({
     const canonical = buildCategoryUrl(cat.slug, siteUrl);
 
     return {
-      title: cat.seoTitle || `${cat.name} Reviews & Buying Guides`,
+      title: {
+        absolute: withBrandSuffix(
+          cat.seoTitle || `${cat.name} Reviews & Buying Guides`,
+          SITE_DEFAULTS.siteName,
+          65
+        ),
+      },
       description:
         cat.seoDescription ||
         cat.description ||

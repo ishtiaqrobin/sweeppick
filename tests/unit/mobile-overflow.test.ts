@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { normalizeTableWrappers, processPostHtml } from "@/lib/post-processor";
 
 /**
  * Regression tests for the mobile horizontal-overflow bug.
@@ -18,10 +19,6 @@ import path from "node:path";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const CSS = fs.readFileSync(path.join(ROOT, "src/app/globals.css"), "utf8");
-const ARTICLE = fs.readFileSync(
-  path.join(ROOT, "src/components/public/article-layout.tsx"),
-  "utf8"
-);
 
 /** Returns the declaration block for the first top-level rule matching `selector`. */
 function ruleBlock(selector: string): string {
@@ -51,14 +48,31 @@ describe("REGRESSION: mobile horizontal overflow from absolutely-positioned chil
     expect(block).toMatch(/overflow-x\s*:\s*auto/);
   });
 
-  it("R-3: every horizontal scroll container in the article is positioned", () => {
+  it("R-3: every horizontal scroll container in src/ is positioned", () => {
     // Any element declared so it scrolls sideways must also establish a
     // containing block, or its abspos children leak out of the clip.
-    const offenders = ARTICLE.split("\n")
-      .map((line, i) => ({ line, no: i + 1 }))
-      .filter((l) => /overflow-x-(auto|scroll)/.test(l.line))
-      .filter((l) => !/\brelative\b/.test(l.line))
-      .map((l) => `line ${l.no}: ${l.line.trim()}`);
+    const SRC = path.join(ROOT, "src");
+
+    function walk(dir: string): string[] {
+      return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) return walk(full);
+        return entry.name.endsWith(".tsx") ? [full] : [];
+      });
+    }
+
+    const offenders: string[] = [];
+    for (const file of walk(SRC)) {
+      fs.readFileSync(file, "utf8")
+        .split("\n")
+        .forEach((line, i) => {
+          // Only horizontal scroll matters here; `overflow-x-hidden` is fine
+          // (it always clips within its own box and is never a scroller).
+          if (!/overflow-x-(auto|scroll)/.test(line)) return;
+          if (/\brelative\b/.test(line)) return;
+          offenders.push(`${path.relative(ROOT, file)}:${i + 1}`);
+        });
+    }
 
     expect(offenders).toEqual([]);
   });
@@ -84,5 +98,39 @@ describe("REGRESSION: mobile horizontal overflow from absolutely-positioned chil
     // Declared on the shared `html, body` rule, not on `html` alone.
     const shared = CSS.match(/html,\s*\n?\s*body\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(shared).toMatch(/overflow-x\s*:\s*clip/);
+  });
+});
+
+describe("normalizeTableWrappers: one scroll model for every table", () => {
+  const TABLE = '<table class="abw-table"><tbody><tr><td>x</td></tr></tbody></table>';
+
+  it("R-7: wraps a bare .abw-table in .abw-table-wrap", () => {
+    const out = normalizeTableWrappers(TABLE);
+    expect(out).toBe(`<div class="abw-table-wrap">${TABLE}</div>`);
+  });
+
+  it("R-8: is idempotent — re-running never nests wrappers", () => {
+    const once = normalizeTableWrappers(TABLE);
+    const twice = normalizeTableWrappers(once);
+    const thrice = normalizeTableWrappers(twice);
+    expect(twice).toBe(once);
+    expect(thrice).toBe(once);
+    expect(thrice.match(/abw-table-wrap/g)?.length).toBe(1);
+  });
+
+  it("R-9: leaves tables without the .abw-table class untouched", () => {
+    const plain = '<table class="other"><tbody><tr><td>x</td></tr></tbody></table>';
+    expect(normalizeTableWrappers(plain)).toBe(plain);
+  });
+
+  it("R-10: wraps multiple tables independently", () => {
+    const out = normalizeTableWrappers(TABLE + "<p>mid</p>" + TABLE);
+    expect(out.match(/abw-table-wrap/g)?.length).toBe(2);
+  });
+
+  it("R-11: processPostHtml output always contains a wrapper around themed tables", () => {
+    const { contentHtml } = processPostHtml(`<h2>Specs</h2>${TABLE}`);
+    expect(contentHtml).toContain('class="abw-table-wrap"');
+    expect(contentHtml).toMatch(/<div class="abw-table-wrap"><table[^>]*class="[^"]*abw-table/);
   });
 });

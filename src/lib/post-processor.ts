@@ -276,10 +276,45 @@ export function extractAndInjectToc(html: string): { html: string; toc: TocItem[
   return { html: updatedHtml, toc };
 }
 
+/**
+ * Wraps every `.abw-table` in an `.abw-table-wrap` scroll container.
+ *
+ * Writer-generated HTML emits a bare `<table class="abw-table">`. On mobile a
+ * bare table has to become its own scroll container (`display: block`), which
+ * destroys its column sizing and makes the scroll model differ from the
+ * hand-built tables. Normalizing here means EVERY table — writer output or
+ * React — uses one scrolling model: the wrapper scrolls, the table stays a
+ * real `display: table`.
+ *
+ * Idempotent: existing wrappers are unwrapped first, so running this twice
+ * (or on content that was already normalized) never nests wrappers.
+ */
+export function normalizeTableWrappers(html: string): string {
+  // 1. Unwrap pre-existing wrapper divs so the pass below is idempotent.
+  let out = html.replace(
+    /<div\b[^>]*\bclass=(["'])[^"']*\babw-table-wrap\b[^"']*\1[^>]*>\s*(<table\b[\s\S]*?<\/table>)\s*<\/div>/gi,
+    "$2"
+  );
+
+  // 2. Wrap each themed table exactly once.
+  out = out.replace(
+    /<table\b([^>]*)>([\s\S]*?)<\/table>/gi,
+    (full, attrs: string, inner: string) => {
+      const classMatch = attrs.match(/\bclass=(["'])([^"']*)\1/i);
+      const classes = classMatch ? classMatch[2].split(/\s+/).filter(Boolean) : [];
+      if (!classes.includes("abw-table")) return full; // not a themed table
+      return `<div class="abw-table-wrap"><table${attrs}>${inner}</table></div>`;
+    }
+  );
+
+  return out;
+}
+
 export function processPostHtml(rawHtml: string): ProcessedPostResult {
   const mappedPre = mapInlineStylesToSemanticClasses(rawHtml);
   const sanitized = sanitizeHtml(mappedPre);
-  const affiliateFixed = fixAffiliateLinks(sanitized);
+  const wrapped = normalizeTableWrappers(sanitized);
+  const affiliateFixed = fixAffiliateLinks(wrapped);
   const { html: finalHtml, toc } = extractAndInjectToc(affiliateFixed);
   const contentText = stripHtmlToText(finalHtml);
   const wordCount = countWords(contentText);

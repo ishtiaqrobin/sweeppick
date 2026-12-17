@@ -56,7 +56,7 @@ export function SiteHeader({
       </div>
 
       {navCategories.length > 0 && (
-        <div className="flex items-center gap-4 overflow-x-auto border-t border-border/60 px-4 py-2 text-xs font-medium md:hidden">
+        <div className="relative flex items-center gap-4 overflow-x-auto border-t border-border/60 px-4 py-2 text-xs font-medium md:hidden">
           {navCategories.map((cat) => (
             <Link
               key={cat.id}

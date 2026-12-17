@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import type { CategoryRecord, PostRecord, SiteSettingsRecord } from "@/db/schema";
 import { applyAffiliateModeToHtml, buildAmazonUrl } from "@/lib/amazon-link";
 import type { FaqItem, TocItem } from "@/lib/post-processor";
+import { normalizeTableWrappers } from "@/lib/post-processor";
 import { buildPostPath, buildPostUrl } from "@/lib/routes";
 import type { CategoryWithPostCount, PopularPostItem } from "@/db/queries/posts";
 import {
@@ -74,7 +75,14 @@ export function ArticleLayout({
     amazonTagCa: settings.amazonTagCa,
   } as const;
 
-  const runtimeHtml = applyAffiliateModeToHtml(post.contentHtml, affiliateSettings);
+  // Render-time table normalization. `processPostHtml` already wraps tables
+  // at save time, but rows published before that change are still stored with
+  // a bare `<table class="abw-table">`. Normalizing here (the function is
+  // idempotent, so already-wrapped content is untouched) guarantees every
+  // table — old or new — scrolls inside `.abw-table-wrap` on mobile.
+  const runtimeHtml = normalizeTableWrappers(
+    applyAffiliateModeToHtml(post.contentHtml, affiliateSettings)
+  );
 
   const resolvedProducts = products.map((prod) => ({
     ...prod,

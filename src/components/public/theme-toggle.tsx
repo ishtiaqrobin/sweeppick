@@ -18,7 +18,7 @@ const OPTIONS = [
 ] as const;
 
 export function ThemeToggle() {
-  const { theme, resolvedTheme, setTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = React.useState(false);
 
   React.useEffect(() => {
@@ -32,17 +32,18 @@ export function ThemeToggle() {
     return <div className="h-9 w-9 rounded-md border border-border" aria-hidden="true" />;
   }
 
-  const isDark = resolvedTheme === "dark";
+  const TriggerIcon =
+    theme === "light" ? Sun : theme === "dark" ? Moon : Monitor;
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          aria-label="Change theme"
+          aria-label={`Change theme (current: ${theme})`}
           className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-background text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {isDark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+          <TriggerIcon className="h-4 w-4" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

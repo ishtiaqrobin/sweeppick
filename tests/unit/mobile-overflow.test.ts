@@ -38,9 +38,7 @@ describe("REGRESSION: mobile horizontal overflow from absolutely-positioned chil
     // Without this, abspos elements with no positioned ancestor resolve
     // against the viewport and escape every `overflow` clip.
     const bodyBlocks = [...CSS.matchAll(/(^|\n)\s*body\s*\{([^}]*)\}/g)].map((m) => m[2]);
-    const hasRelative = bodyBlocks.some((block) =>
-      /position\s*:\s*relative/.test(block)
-    );
+    const hasRelative = bodyBlocks.some((block) => /position\s*:\s*relative/.test(block));
     expect(hasRelative).toBe(true);
   });
 
@@ -68,8 +66,7 @@ describe("REGRESSION: mobile horizontal overflow from absolutely-positioned chil
   it("R-4: tables inside .abw-table-wrap stay `display: table` on mobile", () => {
     // A `display: block` table cannot scroll its own rows and loses
     // `width: 100%` column sizing; the wrapper must do the scrolling.
-    const mobile =
-      CSS.match(/@media \(max-width: 767px\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
+    const mobile = CSS.match(/@media \(max-width: 767px\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
     expect(mobile).toMatch(/\.abw-table-wrap\s*>\s*\.abw-table\s*\{[^}]*display\s*:\s*table/);
     expect(mobile).toMatch(/\.abw-table-wrap\s*>\s*\.abw-table\s*\{[^}]*overflow-x\s*:\s*visible/);
   });
@@ -77,8 +74,7 @@ describe("REGRESSION: mobile horizontal overflow from absolutely-positioned chil
   it("R-5: unwrapped legacy tables still get their own overflow on mobile", () => {
     // Writer-generated post HTML emits `<table class="abw-table">` with no
     // wrapper, so the table must become the scroll container itself.
-    const mobile =
-      CSS.match(/@media \(max-width: 767px\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
+    const mobile = CSS.match(/@media \(max-width: 767px\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
     const tableRule = mobile.match(/\.abw-content\s+\.abw-table\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(tableRule).toMatch(/display\s*:\s*block/);
     expect(tableRule).toMatch(/overflow-x\s*:\s*auto/);

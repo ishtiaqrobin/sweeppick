@@ -214,8 +214,8 @@ function AdminPostsList() {
       categoryFilter === "all"
         ? null
         : new Set(
-            categories.find((c) => String(c.id) === categoryFilter)?.postIds || []
-          );
+          categories.find((c) => String(c.id) === categoryFilter)?.postIds || []
+        );
     return rows.filter((post) => {
       if (activeStatus && post.status !== activeStatus) return false;
       if (typeFilter !== "all" && post.postType !== typeFilter) return false;
@@ -296,11 +296,11 @@ function AdminPostsList() {
       toast.success(`Duplicated as draft: ${data.post?.title || post.title}`, {
         ...(newId
           ? {
-              action: {
-                label: "Open draft",
-                onClick: () => router.push(`/admin/posts/${newId}`),
-              },
-            }
+            action: {
+              label: "Open draft",
+              onClick: () => router.push(`/admin/posts/${newId}`),
+            },
+          }
           : {}),
       });
       await load();
@@ -318,16 +318,16 @@ function AdminPostsList() {
     const confirmed = await confirm(
       action === "delete"
         ? {
-            title: `Delete ${ids.length} post${ids.length === 1 ? "" : "s"}?`,
-            description: `${ids.length} post${ids.length === 1 ? "" : "s"} will be deleted permanently. This cannot be undone.`,
-            confirmLabel: "Delete",
-          }
+          title: `Delete ${ids.length} post${ids.length === 1 ? "" : "s"}?`,
+          description: `${ids.length} post${ids.length === 1 ? "" : "s"} will be deleted permanently. This cannot be undone.`,
+          confirmLabel: "Delete",
+        }
         : {
-            title: `Set ${ids.length} post${ids.length === 1 ? "" : "s"} to "${STATUS_LABELS[bulkStatus]}"?`,
-            description: `The status of ${ids.length} selected post${ids.length === 1 ? "" : "s"} will change to ${STATUS_LABELS[bulkStatus]}.`,
-            confirmLabel: "Apply status",
-            destructive: false,
-          }
+          title: `Set ${ids.length} post${ids.length === 1 ? "" : "s"} to "${STATUS_LABELS[bulkStatus]}"?`,
+          description: `The status of ${ids.length} selected post${ids.length === 1 ? "" : "s"} will change to ${STATUS_LABELS[bulkStatus]}.`,
+          confirmLabel: "Apply status",
+          destructive: false,
+        }
     );
     if (!confirmed) return;
 
@@ -390,11 +390,10 @@ function AdminPostsList() {
               key={tab.label}
               type="button"
               onClick={() => setStatusTab(tab.value)}
-              className={`rounded-md border px-3.5 py-1.5 text-xs font-semibold ${
-                active
+              className={`rounded-md border px-3.5 py-1.5 text-xs font-semibold ${active
                   ? "border-primary bg-primary text-primary-foreground"
                   : "border-border bg-card text-muted-foreground hover:text-foreground"
-              }`}
+                }`}
             >
               {tab.label}
             </button>
@@ -643,11 +642,10 @@ export default function AdminPostsListPage() {
                 key={tab.label}
                 type="button"
                 disabled
-                className={`rounded-md border px-3.5 py-1.5 text-xs font-semibold ${
-                  i === 0
+                className={`rounded-md border px-3.5 py-1.5 text-xs font-semibold ${i === 0
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-card text-muted-foreground"
-                }`}
+                  }`}
               >
                 {tab.label}
               </button>

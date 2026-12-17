@@ -133,6 +133,23 @@
     overflow-x: clip;
   }
 
+  body {
+    /*
+     * `position: relative` makes <body> the containing block for any
+     * absolutely-positioned descendant that has no closer positioned
+     * ancestor. Without it those elements resolve against the initial
+     * containing block (the viewport), which sits OUTSIDE the box tree —
+     * so `overflow-x: clip` above cannot clip them, and they widen the
+     * document (real bug: Tailwind `.sr-only` inside a table cell pushed
+     * a 380px viewport to 535px, adding 155px of horizontal page scroll).
+     *
+     * Cost: none. `relative` without z-index creates no stacking context
+     * and does not affect `position: fixed` (still resolves to viewport),
+     * so the sticky header and the fixed back-to-top button are unchanged.
+     */
+    position: relative;
+  }
+
   html {
     /*
      * Single anti-shift mechanism: always reserve the scrollbar gutter,
@@ -248,6 +265,11 @@ html body[data-scroll-locked] {
   max-width: 100%;
   min-width: 0;
   overflow-x: auto;
+  /* Required: an `overflow` box only clips descendants whose containing
+     block is inside it. `relative` makes this element the containing
+     block for abspos children (e.g. Tailwind `.sr-only`), so they are
+     clipped here instead of escaping to the viewport. */
+  position: relative;
   margin: 1.75rem 0;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -346,8 +368,13 @@ html body[data-scroll-locked] {
   color: var(--card-foreground);
 }
 
-/* Mobile tables: keep columns readable; whole table scrolls horizontally
-   together instead of crushing text. */
+/* Mobile tables: keep columns readable. Legacy post HTML from the writer
+   has a bare `<table class="abw-table">` with no wrapper, so on mobile the
+   table itself must become the scroll container — `display: block` is the
+   only way to give a <table> its own overflow. Tables that DO have a
+   wrapper scroll on `.abw-table-wrap` instead, so they are reset below
+   (a `display: block` table cannot scroll its rows and loses its
+   `width: 100%` column sizing). */
 @media (max-width: 767px) {
   .abw-content .abw-table {
     display: block;
@@ -355,6 +382,10 @@ html body[data-scroll-locked] {
     max-width: 100%;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+  }
+  .abw-table-wrap > .abw-table {
+    display: table;
+    overflow-x: visible;
   }
   .abw-table th,
   .abw-table td {

@@ -503,7 +503,7 @@ function AdminPostsList() {
 
       <Card>
         <CardContent className="p-0">
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-left text-sm">
               <PostsTableHead checked={allFilteredSelected} onToggleAll={toggleSelectAll} />
               <tbody className="divide-y divide-border">
@@ -689,7 +689,7 @@ export default function AdminPostsListPage() {
 
           <Card>
             <CardContent className="p-0">
-              <div className="overflow-x-auto">
+              <div className="relative overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <PostsTableHead checked={false} disabled />
                   <tbody className="divide-y divide-border">

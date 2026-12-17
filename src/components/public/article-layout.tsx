@@ -347,7 +347,7 @@ export function ArticleLayout({
               <h2 className="mb-4 font-serif text-2xl font-bold text-foreground">
                 Quick Comparison: All {resolvedProducts.length} Picks
               </h2>
-              <div className="max-w-full overflow-x-auto rounded-xl border border-border">
+              <div className="relative max-w-full overflow-x-auto rounded-xl border border-border">
                 <table className="w-full min-w-[640px] text-sm">
                   <thead>
                     <tr className="bg-secondary text-left">
@@ -1202,7 +1202,7 @@ function SpecTable({ prod }: { prod: ResolvedProduct }) {
       <h2 className="mb-4 font-serif text-2xl font-bold text-foreground">
         {prod.name}: Full Specs
       </h2>
-      <div className="max-w-full overflow-x-auto rounded-xl border border-border">
+      <div className="relative max-w-full overflow-x-auto rounded-xl border border-border">
         <table className="w-full min-w-[480px] text-sm">
           <tbody>
             {rows.map(([label, value]) => (
@@ -1261,7 +1261,7 @@ function HeadToHeadSection({ a, b }: { a: ResolvedProduct; b: ResolvedProduct })
       <h2 className="mb-4 font-serif text-2xl font-bold text-foreground">
         Head-to-Head Specs
       </h2>
-      <div className="max-w-full overflow-x-auto rounded-xl border border-border">
+      <div className="relative max-w-full overflow-x-auto rounded-xl border border-border">
         <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="bg-secondary text-left">

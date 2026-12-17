@@ -1288,8 +1288,8 @@ function HeadToHeadSection({ a, b }: { a: ResolvedProduct; b: ResolvedProduct })
                   <td
                     key={idx}
                     className={`p-3 ${row.betterIndex === idx
-                        ? "bg-accent font-semibold text-accent-foreground"
-                        : "text-muted-foreground"
+                      ? "bg-accent font-semibold text-accent-foreground"
+                      : "text-muted-foreground"
                       }`}
                   >
                     {value ?? "—"}

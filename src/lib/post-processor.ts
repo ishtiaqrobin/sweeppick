@@ -229,9 +229,7 @@ export function fixAffiliateLinks(html: string): string {
     if (!hrefMatch) return full;
 
     const href = hrefMatch[2];
-    const isAmazon = /(?:^|\/\/|(?:www\.))amazon\.(?:com|co\.uk|ca)\b|\/\/amzn\.to\b/i.test(
-      href
-    );
+    const isAmazon = /(?:^|\/\/|(?:www\.))amazon\.(?:com|co\.uk|ca)\b|\/\/amzn\.to\b/i.test(href);
     if (!isAmazon) return full;
 
     let updated = attrs
